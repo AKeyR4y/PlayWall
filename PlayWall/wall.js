@@ -1,6 +1,7 @@
 'use strict';
 globalThis.__quadStart=function(sources){
  const extensionPage=location.protocol==='chrome-extension:';
+ const options=arguments[1]||{},settings={layout:'relative',defaultFit:'cover',autoHideMs:1500,seekSeconds:10,...(options.settings||{})},saved=options.saved||{};
  if(globalThis.__quadClose||!Array.isArray(sources)||!sources.length||sources.length>12||(!extensionPage&&sources.some(x=>new URL(x.page).origin!==location.origin)))return false;
  const host=document.createElement('div'),root=host.attachShadow({mode:'closed'});
  const put=(parent,tag,cl='',txt='')=>{const e=document.createElement(tag);e.className=cl;e.textContent=txt;parent.append(e);return e};
@@ -57,16 +58,28 @@ globalThis.__quadStart=function(sources){
  section.web .tools{display:none}section.web .meta{top:auto;bottom:10px;opacity:1;pointer-events:auto}
  .blank{display:grid;place-items:center;background:#0b0b0f;color:#8a7880}
  .drop-target{border-color:#ff4264!important;box-shadow:0 0 0 2px #ff426466,0 12px 32px #000d!important}
+ .status-panel{position:fixed;z-index:2147483647;top:78px;right:14px;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#101216f5;border:1px solid #ffffff18;border-radius:13px;padding:12px;box-shadow:0 18px 50px #000b;backdrop-filter:blur(20px)}
+ .status-panel h3{margin:0 0 8px;font-size:13px}.status-row{display:flex;gap:8px;align-items:center;border-top:1px solid #ffffff0d;padding:8px 0;font-size:12px}.status-row b{color:#ff6b87;min-width:24px}.status-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-ok{color:#75dda9}.status-warn{color:#ffc86b}.status-error{color:#ff8ca0}
  .maximized{border:0!important;box-shadow:none!important}
  @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.source-title{max-width:34vw}.top{right:12px;top:12px;max-width:calc(100vw - 24px)}.top.dock-collapsed{right:12px}.top.dock-collapsed:hover{right:12px}}
  `);
- const wall=put(root,'div','wall'),top=put(wall,'div','top'),tiles=[];
+ const wall=put(root,'div','wall'),top=put(wall,'div','top'),statusHost=put(wall,'div','status-panel off'),tiles=[];
+ statusPanel=statusHost;
  const brand=put(top,'div','dock-brand','▶');brand.title='PlayWall 播放器控制';
  const label=put(top,'span','dock-label','PLAYWALL');
- let closed=false,fill=true,sleep,interval,dockTimer,dragging=false;
+ let closed=false,fill=settings.defaultFit!=='contain',layoutMode=settings.layout||'relative',sleep,interval,dockTimer,dragging=false,persistTimer,statusPanel;
  const state=new AbortController();
  const listen=(target,event,cb,opts={})=>target.addEventListener(event,cb,{...opts,signal:state.signal});
- const preset=(n)=>{
+ const preset=(n,mode=layoutMode)=>{
+  if(mode==='wide'){
+   const cols=n<=4?n:Math.ceil(n/2),rows=Math.ceil(n/cols),a=[];for(let i=0;i<n;i++)a.push({x:i%cols*100/cols,y:Math.floor(i/cols)*100/rows,w:100/cols,h:100/rows});return a;
+  }
+  if(mode==='portrait'){
+   const cols=Math.min(2,n),rows=Math.ceil(n/cols),a=[];for(let i=0;i<n;i++)a.push({x:i%cols*100/cols,y:Math.floor(i/cols)*100/rows,w:100/cols,h:100/rows});return a;
+  }
+  if(mode==='square'){
+   const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),a=[];for(let i=0;i<n;i++)a.push({x:i%cols*100/cols,y:Math.floor(i/cols)*100/rows,w:100/cols,h:100/rows});return a;
+  }
   if(n===1)return [{x:0,y:0,w:100,h:100}];
   if(n===2)return [{x:0,y:0,w:50,h:100},{x:50,y:0,w:50,h:100}];
   if(n===3)return [{x:0,y:0,w:50,h:50},{x:50,y:0,w:50,h:50},{x:25,y:50,w:50,h:50}];
@@ -76,7 +89,7 @@ globalThis.__quadStart=function(sources){
  };
  function setBox(t,b){t.box={x:Math.max(-50,Math.min(100,b.x)),y:Math.max(-50,Math.min(100,b.y)),w:Math.max(5,Math.min(150,b.w)),h:Math.max(5,Math.min(150,b.h))};Object.assign(t.el.style,{left:t.box.x+'%',top:t.box.y+'%',width:t.box.w+'%',height:t.box.h+'%',zIndex:t.z||1});}
  function arrange(){
-  const slots=preset(tiles.length),n=tiles.length;
+  const slots=preset(tiles.length,layoutMode),n=tiles.length;
   if(!n)return;
   const points=tiles.map(t=>({x:Math.max(0,Math.min(1,(t.box.x+t.box.w/2)/100)),y:Math.max(0,Math.min(1,(t.box.y+t.box.h/2)/100))}));
   const chosen=new Array(n),used=new Set();let bestCost=Infinity,best=null;
@@ -115,13 +128,13 @@ globalThis.__quadStart=function(sources){
   if(e.button!==0||e.target.closest('button,input'))return;
   e.preventDefault();e.stopPropagation();front(t);dragging=true;
   const sx=e.clientX,sy=e.clientY,b={...t.box},r=wall.getBoundingClientRect();let moved=false;
-  const move=ev=>{const dx=(ev.clientX-sx)/r.width*100,dy=(ev.clientY-sy)/r.height*100;moved=moved||Math.abs(ev.clientX-sx)>4||Math.abs(ev.clientY-sy)>4;setBox(t,resize?{x:b.x,y:b.y,w:b.w+dx,h:b.h+dy}:{x:b.x+dx,y:b.y+dy,w:b.w,h:b.h});if(!resize)markDropTarget(moved?dropTarget(t,ev.clientX,ev.clientY):null);wake();};
+  const move=ev=>{const dx=(ev.clientX-sx)/r.width*100,dy=(ev.clientY-sy)/r.height*100;moved=moved||Math.abs(ev.clientX-sx)>4||Math.abs(ev.clientY-sy)>4;setBox(t,resize?{x:b.x,y:b.y,w:b.w+dx,h:b.h+dy}:{x:b.x+dx,y:b.y+dy,w:b.w,h:b.h});if(!resize)markDropTarget(moved?dropTarget(t,ev.clientX,ev.clientY):null);queuePersist();wake();};
   const end=ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);if(!resize&&moved)swapAtDrop(t,dropTarget(t,ev.clientX,ev.clientY));else markDropTarget(null);dragging=false;wake();};
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});
  }
  function dockWake(){
   clearTimeout(dockTimer);top.classList.remove('dock-collapsed');
-  dockTimer=setTimeout(()=>{if(!top.matches(':hover'))top.classList.add('dock-collapsed')},1800);
+  if(settings.autoHideMs>0)dockTimer=setTimeout(()=>{if(!top.matches(':hover'))top.classList.add('dock-collapsed')},settings.autoHideMs);
  }
  function wake(){
   wall.classList.remove('sleep');clearTimeout(sleep);
@@ -136,6 +149,14 @@ globalThis.__quadStart=function(sources){
   const n=Math.floor(Math.max(x,0)),pad=v=>String(v).padStart(2,'0');
   return (n>=3600?Math.floor(n/3600)+':':'')+pad(Math.floor(n/60)%60)+':'+pad(n%60);
  }
+ function stateKey(source){return String(source.tabId||source.page||'')}
+ function queuePersist(){
+  if(!extensionPage||!globalThis.chrome?.storage?.session)return;
+  if(persistTimer)return;
+  persistTimer=setTimeout(async()=>{persistTimer=null;try{const value={};tiles.forEach(t=>{if(!t.source)return;value[stateKey(t.source)]={box:{...t.box},time:t.v?.currentTime||t.source.time||0,volume:t.v?.volume??t.source.volume??.5,muted:!!t.v?.muted,paused:!!t.v?.paused,fill:t.fill}});await chrome.storage.session.set({playwallPlaybackState:value})}catch{}},400);
+ }
+ function statusText(t){if(t.web&&t.v)return ['可控制','status-ok'];if(t.web)return ['原网页模式','status-warn'];if(t.status==='error')return ['无法直接控制','status-error'];if(t.v)return [t.v.paused?'已暂停':'播放中','status-ok'];return ['加载中','status-warn']}
+ function renderStatus(){if(!statusPanel)return;statusPanel.replaceChildren();put(statusPanel,'h3','', '视频状态');tiles.forEach((t,i)=>{const row=put(statusPanel,'div','status-row'),n=put(row,'b','',`0${i+1}`),name=put(row,'span','',t.source?.title||'未命名'),state=put(row,'span',statusText(t)[1],statusText(t)[0]);state.style.marginLeft='auto';state.style.flex='0 0 auto'});}
  function available(t){return t.v&&!t.web}
  function play(t){
   if(!available(t))return tip(t,'请在这格的原网页中播放');
@@ -159,6 +180,7 @@ globalThis.__quadStart=function(sources){
   t.clock.textContent=format(v.currentTime)+' / '+format(v.duration);
   t.seek.disabled=!Number.isFinite(v.duration)||v.duration<=0;
   if(!t.scrolling)t.seek.value=t.seek.disabled?0:v.currentTime/v.duration*1000;
+  queuePersist();
  }
  function fit(t){
   if(!available(t))return;
@@ -167,15 +189,16 @@ globalThis.__quadStart=function(sources){
   if(t.ratio)t.ratio.textContent=use?'完整画面':'铺满';
 }
  function initVideo(t,v){
-  t.v=v;t.web=false;t.el.classList.remove('web');t.switcher.textContent='原网页';t.tool.classList.remove('off');
+  t.v=v;t.web=false;t.status='ready';t.el.classList.remove('web');t.switcher.textContent='原网页';t.tool.classList.remove('off');
   fit(t);tip(t,'');
   if(!t.initialized){
    t.initialized=true;
-   try{v.volume=Math.min(1,Math.max(.05,t.source.volume));v.muted=false;
-    if(t.source.time>0&&Number.isFinite(v.duration)&&t.source.time<v.duration)v.currentTime=t.source.time;
+   try{const restored=saved[stateKey(t.source)],volume=restored?.volume??t.source.volume;v.volume=Math.min(1,Math.max(.05,volume));v.muted=restored?.muted??false;
+    const time=restored?.time??t.source.time;if(time>0&&Number.isFinite(v.duration)&&time<v.duration)v.currentTime=time;
+    if(restored?.paused===false)v.play().catch(()=>{});
    }catch{}
   }
-  update(t);
+  update(t);renderStatus();queuePersist();
  }
  function pick(doc){
   let best=null,area=-1;
@@ -191,20 +214,20 @@ globalThis.__quadStart=function(sources){
  }
  function frameMode(t,manual=false){
   if(t.v&&!t.frame){t.source.time=t.v.currentTime||t.source.time;t.v.pause();t.v.removeAttribute('src');t.v.load()}
-  release(t);t.initialized=false;t.web=true;t.manual=manual;t.el.classList.add('web');t.switcher.textContent='提取视频';
+  release(t);t.initialized=false;t.web=true;t.manual=manual;t.status='web';t.el.classList.add('web');t.switcher.textContent='提取视频';
   t.attempt=0;
   if(!t.frame){
    t.media.replaceChildren();
    const f=t.frame=put(t.media,'iframe');f.allow='autoplay; fullscreen';f.title='原视频网页';f.src=t.source.page;
   }
-  tip(t,manual?'可直接操作网页播放器，播放后点“提取视频”':'正在载入原网页，必要时请在格内点播放',3500);
+  const reason=t.source.reason;tip(t,manual?'可直接操作网页播放器，播放后点“提取视频”':reason==='drm'?'检测到 DRM 播放器，请使用原网页控件':reason==='blob'?'检测到 blob 视频，将尝试原网页模式':reason==='stream'?'检测到媒体流，将尝试原网页模式':'正在载入原网页，必要时请在格内点播放',3500);renderStatus();
  }
  function detect(t){
   if(!t.frame||t.manual)return;
   try{
    const doc=t.frame.contentDocument;
    if(t.v&&t.v.isConnected&&t.v.ownerDocument===doc)return;
-   if(t.v){release(t);t.web=true;t.el.classList.add('web');t.switcher.textContent='提取视频'}
+   if(t.v){release(t);t.web=true;t.status='web';t.el.classList.add('web');t.switcher.textContent='提取视频'}
    const v=doc&&pick(doc);
    if(v){
     const prev=v.getAttribute('style'),prior=v.getAttribute('popover'),controls=v.controls;
@@ -220,13 +243,13 @@ globalThis.__quadStart=function(sources){
     initVideo(t,v);return;
    }
   }catch{}
-  if(++t.attempt===24)tip(t,'未识别到可控视频。请在格内播放，或返回原标签页。',4200);
+  if(++t.attempt===24){t.status='error';tip(t,'未识别到可控视频。请在格内播放，或返回原标签页。',4200);renderStatus()}
  }
  function make(source,i){
   const el=put(wall,'section');
   if(!source){el.className='blank';el.textContent='未加入视频';return}
-  const t={source,el,media:put(el,'div','media'),box:{x:0,y:0,w:100,h:100},z:i+1,fill};tiles.push(t);
-  setBox(t,preset(sources.length)[i]||{x:0,y:0,w:100,h:100});
+  const restored=saved[stateKey(source)],t={source,el,media:put(el,'div','media'),box:restored?.box||{x:0,y:0,w:100,h:100},z:i+1,fill:restored?.fill??fill,status:'loading'};tiles.push(t);
+  setBox(t,t.box.x===0&&t.box.y===0&&t.box.w===100&&t.box.h===100?(preset(sources.length,layoutMode)[i]||t.box):t.box);
   const meta=put(el,'div','meta');put(meta,'span','num','0'+(i+1));put(meta,'span','source-title',source.title||new URL(source.page).hostname);
   t.el.addEventListener('pointerdown',e=>beginAdjust(t,e,false));
   t.el.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))maximize(t)});
@@ -239,7 +262,7 @@ globalThis.__quadStart=function(sources){
   t.seek.oninput=()=>{if(available(t)&&Number.isFinite(t.v.duration))seek(t,t.seek.value/1000*t.v.duration)};
   t.seek.onpointerdown=()=>t.scrolling=true;
   const line=put(tool,'div','line');t.pp=button(line,'播放',()=>toggle(t));t.pp.className='primary';
-  button(line,'−10 秒',()=>skip(t,-10));button(line,'+10 秒',()=>skip(t,10));
+  button(line,'−'+settings.seekSeconds+' 秒',()=>skip(t,-settings.seekSeconds));button(line,'+'+settings.seekSeconds+' 秒',()=>skip(t,settings.seekSeconds));
   t.clock=put(line,'span','clock','00:00 / --:--');
   t.mute=button(line,'静音',()=>{if(available(t)){if(t.v.muted||!t.v.volume){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}else t.v.muted=true;update(t)}});
   t.ratio=button(line,'完整画面',()=>{t.fill=!t.fill;fit(t)},'切换本格画面比例');
@@ -270,7 +293,7 @@ globalThis.__quadStart=function(sources){
   if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t);clearTimeout(t.timer);t.el.remove();tiles.splice(i,1);removeStoredSource(t.source);
   const si=sources.findIndex(s=>s.page===t.source.page);if(si>=0)sources.splice(si,1);
   if(!tiles.length){close();return;}
-  arrange();wake();
+  arrange();queuePersist();wake();
  }
  function sync(next){
   if(!Array.isArray(next))return false;
@@ -283,22 +306,26 @@ globalThis.__quadStart=function(sources){
   }
   sources.splice(0,sources.length,...incoming);arrange();return true;
  }
+ const layoutNames={relative:'相对位置',grid:'标准网格',wide:'横屏优先',portrait:'竖屏优先',square:'接近方形'};
+ function cycleLayout(){const modes=['relative','grid','wide','portrait','square'],i=modes.indexOf(layoutMode),next=modes[(i+1)%modes.length];layoutMode=next;layoutBtn.textContent='布局 · '+layoutNames[next];arrange()}
+ function toggleStatus(){statusPanel.classList.toggle('off');renderStatus();wake()}
  function close(){
-  if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);state.abort();
+  if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);clearTimeout(persistTimer);queuePersist();state.abort();
   if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});
   for(const t of tiles){clearTimeout(t.timer);if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t)}
-  host.remove();delete globalThis.__quadClose;delete globalThis.__quadStart;delete globalThis.__quadSync;
+  host.remove();delete globalThis.__quadClose;delete globalThis.__quadStart;delete globalThis.__quadSync;delete globalThis.__quadGetSources;
  }
  const all=fn=>tiles.forEach(fn);
  const group=cl=>put(top,'div','dock-group '+cl);
  const layoutGroup=group('layout-group');
+ const layoutBtn=button(layoutGroup,'布局 · '+(layoutNames[layoutMode]||layoutMode),cycleLayout,'切换布局预设');
  button(layoutGroup,'自动排布',arrange,'按当前相对位置无叠加排布').className='primary';
  const playbackGroup=group('playback-group');
  button(playbackGroup,'全部播放',()=>all(play));
  button(playbackGroup,'全部暂停',()=>all(pause));
  const seekGroup=group('seek-group');
- button(seekGroup,'全部 −10 秒',()=>all(t=>skip(t,-10)));
- button(seekGroup,'全部 +10 秒',()=>all(t=>skip(t,10)));
+ button(seekGroup,'全部 −'+settings.seekSeconds+' 秒',()=>all(t=>skip(t,-settings.seekSeconds)));
+ button(seekGroup,'全部 +'+settings.seekSeconds+' 秒',()=>all(t=>skip(t,settings.seekSeconds)));
  const viewGroup=group('view-group');
  button(viewGroup,'全部开声',()=>all(t=>{if(available(t)){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}}));
  const fitBtn=button(viewGroup,'完整画面',()=>{
@@ -310,13 +337,15 @@ globalThis.__quadStart=function(sources){
   try{if(document.fullscreenElement===host)await document.exitFullscreen();else await host.requestFullscreen({navigationUI:'hide'})}catch{tip(tiles[0],'全屏未成功，可以按 F11')}
  });
  const actionGroup=group('action-group');
+ button(actionGroup,'状态',toggleStatus,'查看视频控制状态');
  button(actionGroup,'重置布局',arrange,'恢复自动布局');
  button(actionGroup,'关闭',close);
- listen(top,'pointerenter',dockWake);listen(top,'pointerdown',dockWake);listen(top,'pointerleave',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>top.classList.add('dock-collapsed'),1500)});
+ listen(top,'pointerenter',dockWake);listen(top,'pointerdown',dockWake);listen(top,'pointerleave',()=>{clearTimeout(dockTimer);if(settings.autoHideMs>0)dockTimer=setTimeout(()=>top.classList.add('dock-collapsed'),settings.autoHideMs)});
  listen(brand,'click',dockWake);
  document.documentElement.append(host);
  globalThis.__quadClose=close;
  globalThis.__quadSync=sync;
+ globalThis.__quadGetSources=()=>sources.slice();
  sources.forEach((source,i)=>make(source,i));
  listen(document,'fullscreenchange',()=>{full.textContent=document.fullscreenElement===host?'退出全屏':'全屏';wake()});
  listen(wall,'pointermove',wake);
@@ -331,7 +360,7 @@ globalThis.__quadStart=function(sources){
   const hovered=tiles.find(t=>t.el.matches(':hover'));
   const group=hovered&&!e.shiftKey?[hovered]:tiles.filter(available);
   if(e.code==='Space'){if(!e.repeat)group.forEach(group.some(t=>available(t)&&!t.v.paused)?pause:play)}
-  else group.forEach(t=>skip(t,e.code==='ArrowLeft'?-10:10))
+  else group.forEach(t=>skip(t,e.code==='ArrowLeft'?-settings.seekSeconds:settings.seekSeconds))
  },{capture:true});
  listen(window,'pagehide',close);
  interval=setInterval(()=>all(t=>{detect(t);update(t)}),250);

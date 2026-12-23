@@ -49,9 +49,10 @@ function readVideo(expected){
  scan(document);
  const v=videos.sort((a,b)=>b.size-a.size)[0]?.v;
  const url=v?.currentSrc||v?.src||'';
+ const reason=!v?'missing':v.mediaKeys?'drm':v.srcObject?'stream':/^blob:/i.test(url)?'blob':/^https?:\/\//i.test(url)?'direct':'unknown';
  if(v)v.pause();
  return {title:document.title.slice(0,100)||location.hostname,page:location.href,
- src:v&&!v.mediaKeys&&!v.srcObject&&/^https?:\/\//i.test(url)?url:'',
+ src:reason==='direct'?url:'',reason,
  time:v?.currentTime||0,volume:v?.volume??0.5,found:!!v};
 }
 async function init(){
@@ -97,8 +98,9 @@ async function init(){
  $('openCurrent').onclick=()=>run(async()=>{
   if(new Set(items.map(x=>x.origin)).size>1)throw Error('混合网站视频请使用“打开播放页”。当前页打开只支持同一网站。');
   const sources=await collectSources();
+  const settings=(await chrome.storage.local.get('playwallSettings')).playwallSettings||{};
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['wall.js']});
-  const ok=await execute(tab.id,data=>globalThis.__quadStart(data),[sources]);
+  const ok=await execute(tab.id,(data,prefs)=>globalThis.__quadStart(data,{settings:prefs}),[sources,settings]);
   if(!ok)throw Error('无法打开自由画布，请刷新视频页后重试。');
   window.close();
  });

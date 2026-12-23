@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "PlayWall",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "minimum_chrome_version": "116",
   "description": "专注型自由视频画布，支持悬浮播放器球、独立控制、拖动缩放与全屏播放。",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "tabs"
   ],
   "action": {
     "default_title": "PlayWall",
@@ -24,5 +25,9 @@
     "32": "icon32.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   }
 }
