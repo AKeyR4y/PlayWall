@@ -17,25 +17,28 @@ globalThis.__quadStart=function(sources,options={}){
  section:hover{border-color:#ff4d6d66;box-shadow:0 12px 32px #000d,0 0 0 1px #ff4d6d24}
  .media,video,iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0}
  .top,.tools,.meta,.notice,.resize{position:absolute;z-index:3}
- .top{position:fixed!important;z-index:2147483647!important;top:14px;right:14px;left:auto;transform:none;display:flex;align-items:center;gap:5px;background:#0c0e12e8;border:1px solid #ffffff16;box-shadow:0 18px 46px #000b,0 0 0 1px #ff4d6d0e;padding:6px;border-radius:16px;backdrop-filter:blur(24px) saturate(140%);max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:center;width:max-content;transition:top .28s ease,right .28s ease,transform .28s ease,width .28s ease,height .28s ease,border-radius .28s ease,opacity .18s ease}
+ .top{z-index:2147483646;display:flex;align-items:center;gap:5px;background:#0c0e12f2;border:1px solid #ffffff1c;box-shadow:0 12px 40px #0009;padding:6px;border-radius:15px;backdrop-filter:blur(24px) saturate(140%);max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;flex-wrap:wrap;justify-content:center;width:max-content;transition:opacity .16s ease,visibility .16s}
+ .top.dock-collapsed{opacity:0;visibility:hidden;pointer-events:none}
+ .top.side{width:248px}
+ .top.side .dock-group{margin:0;padding:0;justify-content:center;width:100%}
+ .top.side .dock-group::before{display:none}
  .top::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff08,transparent 42%)}
- .dock-brand{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#ff5574,#d71940);color:#fff;box-shadow:0 7px 18px #df163f55,0 0 0 4px #ff4d6d12;font-size:17px;flex:0 0 auto}
- .dock-brand::after{content:"";position:absolute;width:8px;height:8px;right:7px;top:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
- .dock-label{font-weight:700;letter-spacing:.045em;color:#fff;padding:0 5px 0 2px;white-space:nowrap}
- .dock-group{display:flex;align-items:center;gap:5px;position:relative}
+ .wall .dock-brand{position:absolute;z-index:2147483647;display:grid;place-items:center;width:44px;height:44px;border:3px solid #16161b;padding:0 0 0 2px;border-radius:50%;background:linear-gradient(145deg,#ff5574,#d71940);color:white;box-shadow:0 4px 14px #0008,0 0 0 1px #ffffff35;font-size:16px;transform:none}
+ .wall .dock-brand:hover{box-shadow:0 4px 20px #df163f66,0 0 0 1px #ff7894}
+ .dock-label{position:relative;display:flex;gap:7px;align-items:center;min-height:30px;padding:0 6px;font:600 11px/1.3 "MiSans",sans-serif;letter-spacing:.07em;color:#d1d4dc}
+ .dock-label::before{content:"";width:10px;height:16px;background:radial-gradient(circle,#adb2be 1.2px,transparent 1.5px) center/5px 5px}
+ .wall .dock-brand,.dock-label{cursor:grab;touch-action:none;user-select:none}
+ .wall .moving,.wall .moving .dock-label{cursor:grabbing}
+ .wall .moving{box-shadow:0 0 0 2px #ff4d6d80,0 8px 26px #0009}
+ .dock-guide{position:absolute;z-index:2147483647;pointer-events:none;background:#ff5b78;border-radius:3px;box-shadow:0 0 10px #ff3158aa}
+ .dock-label:hover{color:#fff;background:#ffffff0d;border-radius:7px}
+ .dock-group{display:flex;align-items:center;gap:5px;position:relative;flex-wrap:wrap;justify-content:center}
  .dock-group+.dock-group{margin-left:6px;padding-left:11px}
  .dock-group+.dock-group::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#ffffff14}
  .top button{position:relative;background:#17191e;color:#e8ebf0;border:1px solid #ffffff0d;border-radius:9px;box-shadow:none;padding:6px 9px;font-size:12px;transition:background .16s,transform .16s,border-color .16s}
  .top button:hover{background:#24272f;border-color:#ff4d6d66;transform:translateY(-1px)}
  .top button.primary{background:linear-gradient(135deg,#ff3b5c,#db153b);color:#fff;border-color:#ff7188;font-weight:700;box-shadow:0 7px 18px #e0193d44}
  .top button.primary:hover{background:linear-gradient(135deg,#ff5974,#ed234b)}
- .top.dock-collapsed{top:50%;right:14px;transform:translateY(-50%);width:48px;height:48px;padding:4px;border-radius:50%;overflow:visible;gap:0}
- .top.dock-collapsed:hover{right:14px;width:max-content;height:auto;border-radius:16px;padding:6px;transform:translateY(-50%)}
- .top.dock-collapsed>*:not(.dock-brand){display:none}
- .top.dock-collapsed:hover>*:not(.dock-brand){display:initial}
- .top.dock-collapsed:hover .dock-group{display:flex}
- .top.dock-collapsed .dock-brand{width:40px;height:40px;border-radius:50%;font-size:18px;box-shadow:0 8px 24px #e0193d66,0 0 0 4px #ff4d6d18}
- .top.dock-collapsed:hover .dock-brand{width:36px;height:36px;border-radius:11px}
  .meta{left:8px;top:8px;display:flex;align-items:center;gap:3px;background:#0c0e12d9;padding:4px;border:1px solid #ffffff14;border-radius:10px;cursor:move;backdrop-filter:blur(16px)}
  .meta button{cursor:pointer}
  .resize{right:0;bottom:0;width:19px;height:19px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 38%,#ff4d6d 40%,#ff4d6d 52%,transparent 54%,transparent 65%,#ff4d6d 67%,#ff4d6d 79%,transparent 81%);opacity:.22}
@@ -58,20 +61,23 @@ globalThis.__quadStart=function(sources,options={}){
  section.web .tools{display:none}section.web .meta{top:auto;bottom:10px;opacity:1;pointer-events:auto}
  .blank{display:grid;place-items:center;background:#0b0b0f;color:#8a7880}
  .drop-target{border-color:#ff4264!important;box-shadow:0 0 0 2px #ff426466,0 12px 32px #000d!important}
- .status-panel{position:fixed;z-index:2147483647;top:78px;right:14px;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#101216f5;border:1px solid #ffffff18;border-radius:13px;padding:12px;box-shadow:0 18px 50px #000b;backdrop-filter:blur(20px)}
+ .status-panel{position:absolute;z-index:2147483645;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#101216f5;border:1px solid #ffffff18;border-radius:13px;padding:12px;box-shadow:0 18px 50px #000b;backdrop-filter:blur(20px)}
  .status-panel h3{margin:0 0 8px;font-size:13px}.status-row{display:flex;gap:8px;align-items:center;border-top:1px solid #ffffff0d;padding:8px 0;font-size:12px}.status-row b{color:#ff6b87;min-width:24px}.status-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-ok{color:#75dda9}.status-warn{color:#ffc86b}.status-error{color:#ff8ca0}
  .meta{max-width:calc(100% - 16px);flex-wrap:wrap}.meta button{padding:3px 6px;font-size:12px}
  .status-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto}
  .status-row small{grid-column:2/-1;color:#c9cbd1;font-size:12px}
- .status-panel,.top{cursor:default}.status-panel{z-index:2147483646}
- .top .dock-brand{padding:0;background:linear-gradient(145deg,#ff5574,#d71940);font-size:16px}
+ .status-panel,.top{cursor:default}
  .wall .meta:focus-within,.wall .tools:focus-within{opacity:1!important;pointer-events:auto!important}
  .maximized{border:0!important;box-shadow:none!important}
- @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.source-title{max-width:34vw}.top{right:12px;top:12px;max-width:calc(100vw - 24px)}.top.dock-collapsed{right:12px}.top.dock-collapsed:hover{right:12px}}
+ @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.source-title{max-width:34vw}}
  `);
- const wall=put(root,'div','wall'),top=put(wall,'div','top'),statusPanel=put(wall,'div','status-panel off'),tiles=[];
- const brand=button(top,'▶',dockWake,'展开 PlayWall 播放器控制');brand.className='dock-brand';
- put(top,'span','dock-label','PLAYWALL');
+ const wall=put(root,'div','wall'),tiles=[];
+ const brand=button(wall,'▶',dockWake,'拖动小球停靠到四边，点击展开控制条');
+ brand.className='dock-brand';
+ const top=put(wall,'div','top'),statusPanel=put(wall,'div','status-panel off');
+ const grip=put(top,'span','dock-label','PLAYWALL');
+ const dockGuide=put(wall,'div','dock-guide off');
+ grip.title='拖动控制条，双击恢复跟随小球';
  const layoutNames={relative:'相对位置',grid:'监控墙',wide:'横屏优先',portrait:'竖屏优先',square:'方形优先'};
  const keys={toggle:'Space',back:'ArrowLeft',forward:'ArrowRight',full:'KeyF',...settings.keys};
  const restoredTiles=saved.tiles||{};
@@ -183,9 +189,163 @@ globalThis.__quadStart=function(sources,options={}){
   for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,end,opts);
   state.signal.addEventListener('abort',()=>events.abort(),opts);
  }
+ // Positions use fractions of the available travel, so edges survive zoom and fullscreen.
+ const inset=12,gap=8;
+ let ball={edge:'right',offset:.5},bar={mode:'follow'},moving=null;
+ function dockArea(el){
+  const width=el.offsetWidth,height=el.offsetHeight;
+  const vw=wall.clientWidth||innerWidth,vh=wall.clientHeight||innerHeight;
+  const left=Math.max(0,Math.min(inset,(vw-width)/2));
+  const top=Math.max(0,Math.min(inset,(vh-height)/2));
+  return {width,height,left,top,right:Math.max(left,vw-width-left),bottom:Math.max(top,vh-height-top)};
+ }
+ function bound(pos,r){
+  return {x:Math.max(r.left,Math.min(r.right,pos.x)),y:Math.max(r.top,Math.min(r.bottom,pos.y))};
+ }
+ function anchor(r,edge,offset){
+  const x=edge==='left'?0:edge==='right'?1:offset;
+  const y=edge==='top'?0:edge==='bottom'?1:offset;
+  return {x:r.left+(r.right-r.left)*x,y:r.top+(r.bottom-r.top)*y};
+ }
+ function fraction(pos,r){
+  return {x:(pos.x-r.left)/(r.right-r.left||1),y:(pos.y-r.top)/(r.bottom-r.top||1)};
+ }
+ function nearestEdge(point,r){
+  const distances={left:point.x-r.left,right:r.right-point.x,top:point.y-r.top,bottom:r.bottom-point.y};
+  return Object.keys(distances).sort((a,b)=>distances[a]-distances[b])[0];
+ }
+ function place(el,pos){
+  el.style.left=pos.x+'px';el.style.top=pos.y+'px';
+ }
+ // Prefer the nearest free side of an obstacle. Keep controls reachable on small screens.
+ function avoid(pos,r,obstacle){
+  const {x,y,width,height}=obstacle;
+  const sides=[{...pos,x:x-gap-r.width},{...pos,x:x+width+gap},
+   {...pos,y:y-gap-r.height},{...pos,y:y+height+gap}];
+  const fits=p=>p.x+r.width<=x-gap||p.x>=x+width+gap||p.y+r.height<=y-gap||p.y>=y+height+gap;
+  const distance=p=>Math.hypot(p.x-pos.x,p.y-pos.y);
+  return [pos,...sides].map(p=>bound(p,r)).filter(fits).sort((a,b)=>distance(a)-distance(b))[0]||bound(pos,r);
+ }
+ function positionDock(){
+  if(closed||moving)return;
+  const br=dockArea(brand),bp=anchor(br,ball.edge,ball.offset);
+  place(brand,bp);
+  const vertical=bar.mode==='left'||bar.mode==='right'||(bar.mode==='custom'&&bar.vertical);
+  top.classList.toggle('side',!!vertical);
+  const sideBall=ball.edge==='left'||ball.edge==='right';
+  // Leave a lane for the ball when the toolbar wraps on narrow screens.
+  top.style.maxWidth=sideBall?'calc(100% - '+(2*inset+br.width+gap)+'px)':'';
+  top.style.maxHeight=sideBall?'':'calc(100% - '+(2*inset+br.height+gap)+'px)';
+  const r=dockArea(top);
+  let desired;
+  if(bar.mode==='custom')desired={x:r.left+bar.x*(r.right-r.left),y:r.top+bar.y*(r.bottom-r.top)};
+  else if(bar.mode==='follow'){
+   desired={x:bp.x+(br.width-r.width)/2,y:bp.y+(br.height-r.height)/2};
+   if(ball.edge==='left')desired.x=bp.x+br.width+gap;
+   if(ball.edge==='right')desired.x=bp.x-r.width-gap;
+   if(ball.edge==='top')desired.y=bp.y+br.height+gap;
+   if(ball.edge==='bottom')desired.y=bp.y-r.height-gap;
+  }else desired=anchor(r,bar.mode,.5);
+  const pos=avoid(desired,r,{...bp,width:br.width,height:br.height});
+  place(top,pos);
+  if(!statusPanel.classList.contains('off')){
+   const panel=dockArea(statusPanel);
+   const start={x:pos.x+r.width-panel.width,y:pos.y+r.height+gap};
+   place(statusPanel,avoid(start,panel,{...pos,width:r.width,height:r.height}));
+  }
+ }
  function dockWake(){
-  clearTimeout(dockTimer);top.classList.remove('dock-collapsed');
-  if(settings.autoHideMs>0)dockTimer=setTimeout(()=>{if(!top.matches(':hover')&&!top.querySelector(':focus-visible'))top.classList.add('dock-collapsed')},settings.autoHideMs);
+  clearTimeout(dockTimer);
+  top.classList.remove('dock-collapsed');
+  brand.setAttribute('aria-expanded','true');
+  if(settings.autoHideMs>0&&!moving)dockTimer=setTimeout(()=>{
+   if(moving||top.matches(':hover')||brand.matches(':hover')||top.querySelector(':focus-visible'))return;
+   top.classList.add('dock-collapsed');
+   brand.setAttribute('aria-expanded','false');
+  },settings.autoHideMs);
+ }
+ function saveDock(name,value){
+  if(name==='playwallBall')ball=value;
+  else bar=value;
+  positionDock();dockWake();
+  chrome.storage.local.set({[name]:value}).catch(()=>tip(tiles[0],'未能保存悬浮位置，请重试。'));
+ }
+ function beginDockDrag(e,el){
+  if(moving||e.button!==0||e.isPrimary===false)return;
+  e.stopPropagation();
+  const handle=e.currentTarget;
+  const start={x:el.offsetLeft,y:el.offsetTop},r=dockArea(el);
+  let point=start,started=false;
+  moving=el;
+  clearTimeout(dockTimer);
+  const events=new AbortController(),opts={signal:events.signal};
+  function move(ev){
+   if(ev.pointerId!==e.pointerId)return;
+   const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY;
+   if(!started&&Math.hypot(dx,dy)<4)return;
+   started=true;el.classList.add('moving');
+   point=bound({x:start.x+dx,y:start.y+dy},r);
+   place(el,point);
+   if(el===brand){
+    const edge=nearestEdge(point,r),side=edge==='left'||edge==='right';
+    const target=anchor(r,edge,side?fraction(point,r).y:fraction(point,r).x);
+    dockGuide.style.width=side?'3px':r.width+'px';
+    dockGuide.style.height=side?r.height+'px':'3px';
+    place(dockGuide,{x:target.x+(side?(edge==='left'?-8:r.width+5):0),
+     y:target.y+(side?0:(edge==='top'?-8:r.height+5))});
+    dockGuide.classList.remove('off');
+   }
+  }
+  function end(ev){
+   if(ev.pointerId!=null&&ev.pointerId!==e.pointerId)return;
+   events.abort();moving=null;
+   el.classList.remove('moving');
+   dockGuide.classList.add('off');
+   if(!started||ev.type!=='pointerup'){
+    positionDock();dockWake();return;
+   }
+   const f=fraction(point,r);
+   if(el===brand){
+    const edge=nearestEdge(point,r);
+    saveDock('playwallBall',{edge,offset:edge==='left'||edge==='right'?f.y:f.x});
+   }else saveDock('playwallBar',{mode:'custom',...f,vertical:top.classList.contains('side')});
+  }
+  handle.setPointerCapture?.(e.pointerId);
+  window.addEventListener('pointermove',move,opts);
+  for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,end,opts);
+  handle.addEventListener('lostpointercapture',end,opts);
+  state.signal.addEventListener('abort',()=>events.abort(),opts);
+ }
+ function setupDock(){
+  for(const el of [brand,top]){
+   for(const event of ['pointerenter','pointerleave','focusin','focusout'])listen(el,event,dockWake);
+  }
+  listen(brand,'pointerdown',e=>beginDockDrag(e,brand));
+  listen(grip,'pointerdown',e=>beginDockDrag(e,top));
+  listen(grip,'dblclick',()=>saveDock('playwallBar',{mode:'follow'}));
+  listen(window,'resize',positionDock);
+  if(typeof ResizeObserver==='function'){
+   const observer=new ResizeObserver(positionDock);
+   for(const el of [wall,top,statusPanel])observer.observe(el);
+   state.signal.addEventListener('abort',()=>observer.disconnect());
+  }
+  positionDock();
+  const store=chrome.storage.local;
+  let changed=false;
+  const onChange=changes=>{
+   if(!changes.playwallBall&&!changes.playwallBar)return;
+   changed=true;
+   ball=changes.playwallBall?.newValue||ball;
+   bar=changes.playwallBar?.newValue||bar;
+   positionDock();dockWake();
+  };
+  store.onChanged.addListener(onChange);
+  state.signal.addEventListener('abort',()=>store.onChanged.removeListener(onChange));
+  store.get(['playwallBall','playwallBar']).then(prefs=>{
+   if(changed||closed)return;
+   ball=prefs.playwallBall||ball;bar=prefs.playwallBar||bar;
+   positionDock();
+  }).catch(()=>tip(tiles[0],'未能读取悬浮位置，已使用默认位置。'));
  }
  function wake(){
   wall.classList.remove('sleep');clearTimeout(sleep);
@@ -446,7 +606,7 @@ globalThis.__quadStart=function(sources,options={}){
   renderStatus();wake();return true;
  }
  function cycleLayout(){const modes=['relative','grid','wide','portrait','square'],i=modes.indexOf(layoutMode),next=modes[(i+1)%modes.length];layoutMode=next;layoutBtn.textContent='布局 · '+layoutNames[next];arrange()}
- function toggleStatus(){statusPanel.classList.toggle('off');renderStatus();wake()}
+ function toggleStatus(){statusPanel.classList.toggle('off');renderStatus();positionDock();wake()}
  function close(){
   if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);persist();state.abort();
   if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});
@@ -480,10 +640,8 @@ globalThis.__quadStart=function(sources,options={}){
   layoutMode=settings.layout;layoutBtn.textContent='布局 · '+layoutNames[layoutMode];arrange(true);
  },'按默认布局和列表顺序排布');
  button(actionGroup,'关闭',()=>{close();if(extensionPage)window.close()});
- listen(top,'pointerenter',dockWake);listen(top,'pointerdown',dockWake);listen(top,'pointerleave',dockWake);
- listen(top,'focusout',dockWake);
- listen(top,'focusin',dockWake);
  document.documentElement.append(host);
+ setupDock();
  globalThis.__quadClose=close;
  globalThis.__quadSync=sync;
  globalThis.__quadGetSources=()=>sources.slice();
@@ -502,7 +660,7 @@ globalThis.__quadStart=function(sources,options={}){
   if(!manualLayout&&!dragging&&!tiles.some(t=>t.maximized)&&['wide','portrait','square'].includes(layoutMode))arrange();
  });
  listen(document,'visibilitychange',()=>{if(document.hidden)persist()});
- listen(document,'fullscreenchange',()=>{full.textContent=document.fullscreenElement===host?'退出全屏':'全屏';wake()});
+ listen(document,'fullscreenchange',()=>{full.textContent=document.fullscreenElement===host?'退出全屏':'全屏';positionDock();wake()});
  listen(wall,'pointermove',wake);
  listen(wall,'pointerdown',()=>{dragging=true;wake()});
  const up=()=>{dragging=false;all(t=>t.scrolling=false);wake()};

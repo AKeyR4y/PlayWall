@@ -22,11 +22,52 @@ function report(message,error=false){
  $('status').style.color=error?'#ff879e':'#75dda9';
  $('status').textContent=message;
 }
+let customBar,positionEdited=false;
+function updateOffset(){
+ $('offsetLabel').textContent=['top','bottom'].includes($('edge').value)?'距左边':'距顶部';
+ $('percent').value=$('offset').value+'%';
+}
+function displayPosition(ball,bar){
+ if(ball){
+  $('edge').value=ball.edge;
+  $('offset').value=Math.round(ball.offset*100);
+  updateOffset();
+ }
+ if(bar){
+  if(bar.mode==='custom')customBar=bar;
+  $('bar').querySelector('[value="custom"]').hidden=!customBar;
+  $('bar').value=bar.mode;
+ }
+}
+for(const id of ['edge','offset','bar'])$(id).oninput=()=>{
+ positionEdited=true;
+ updateOffset();
+};
+const initialPosition={playwallBall:{edge:'right',offset:.5},playwallBar:{mode:'follow'}};
+async function resetPosition(){
+ await chrome.storage.local.set(initialPosition);
+ positionEdited=false;customBar=null;
+ displayPosition(initialPosition.playwallBall,initialPosition.playwallBar);
+}
+$('resetDock').onclick=()=>resetPosition().then(()=>report('已重置悬浮位置'))
+ .catch(()=>report('重置位置失败，请重试。',true));
+chrome.storage.local.onChanged.addListener(changes=>{
+ if(!positionEdited)displayPosition(changes.playwallBall?.newValue,changes.playwallBar?.newValue);
+});
 async function save(value){
  try{
-  await chrome.storage.local.set({playwallSettings:value});
+  const changes={playwallSettings:value};
+  if(value===defaults)Object.assign(changes,initialPosition);
+  else if(positionEdited){
+   changes.playwallBall={edge:$('edge').value,offset:Number($('offset').value)/100};
+   changes.playwallBar=$('bar').value==='custom'?customBar:{mode:$('bar').value};
+  }
+  await chrome.storage.local.set(changes);
+  positionEdited=false;
+  if(value===defaults)customBar=null;
+  displayPosition(changes.playwallBall,changes.playwallBar);
   display(value);
-  report(value===defaults?'已恢复默认设置':'已保存，下次打开画布时生效');
+  report(value===defaults?'已恢复默认设置':'已保存');
  }catch{report('保存失败，请重试。',true)}
 }
 $('save').onclick=()=>{
@@ -38,5 +79,8 @@ $('save').onclick=()=>{
 };
 $('reset').onclick=()=>save(defaults);
 document.addEventListener('change',()=>report('有未保存的修改'));
-chrome.storage.local.get('playwallSettings').then(s=>display(s.playwallSettings||{}))
+chrome.storage.local.get(['playwallSettings','playwallBall','playwallBar']).then(s=>{
+ display(s.playwallSettings||{});
+ displayPosition(s.playwallBall,s.playwallBar);
+})
  .catch(()=>report('读取设置失败，请刷新页面。',true));

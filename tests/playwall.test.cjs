@@ -51,6 +51,84 @@ function page(t,chrome,file='player',url='chrome-extension://test/'+file+'.html'
 const btn=(root,name)=>[...root.querySelectorAll('button')].find(b=>b.textContent.startsWith(name));
 const boxes=w=>Array.from(w.root.querySelectorAll('section'),s=>
  ['left','top','width','height'].map(k=>parseFloat(s.style[k])));
+// jsdom doesn't lay out elements. Supply dimensions while exercising real handlers.
+function dockFixture(w){
+ const ball=w.root.querySelector('.dock-brand'),bar=w.root.querySelector('.top');
+ const grip=bar.querySelector('.dock-label');
+ for(const el of [ball,bar]){
+  Object.defineProperties(el,{
+   offsetWidth:{get:()=>el===ball?44:Math.min(w.innerWidth-24,el.classList.contains('side')?248:600)},
+   offsetHeight:{get:()=>el===ball?44:el.classList.contains('side')?230:w.innerWidth<624?148:50},
+   offsetLeft:{get:()=>parseFloat(el.style.left)},offsetTop:{get:()=>parseFloat(el.style.top)}
+  });
+ }
+ function drag(handle,x,y,end='pointerup'){
+  const el=handle===grip?bar:ball;
+  const fire=(target,type,left,top)=>target.dispatchEvent(new w.MouseEvent(type,
+   {bubbles:true,clientX:left+15,clientY:top+15,button:0}));
+  fire(handle,'pointerdown',el.offsetLeft,el.offsetTop);
+  fire(w,'pointermove',x,y);
+  fire(w,end,x,y);
+ }
+ w.dispatchEvent(new w.Event('resize'));
+ return {ball,bar,grip,drag};
+}
+test('ball snaps to each edge, toolbar follows, cancel restores and refresh remembers',async t=>{
+ const chrome=browser(),local=chrome.storage.local.data;
+ chrome.storage.session.data['playlist:1']=[source(1),source(2)];
+ const w=page(t,chrome);await turn();
+ const {ball,bar,drag}=dockFixture(w);
+ const original=boxes(w);
+ for(const [edge,x,y] of [['bottom',470,720],['right',974,140],['left',0,190],['top',650,0]]){
+  drag(ball,x,y);
+  assert.equal(local.playwallBall.edge,edge);
+  assert.ok(ball.offsetLeft+44<=bar.offsetLeft||bar.offsetLeft+bar.offsetWidth<=ball.offsetLeft||
+   ball.offsetTop+44<=bar.offsetTop||bar.offsetTop+bar.offsetHeight<=ball.offsetTop);
+ }
+ drag(ball,0,420,'pointercancel');
+ assert.equal(local.playwallBall.edge,'top');
+ assert.equal(ball.offsetLeft,650);assert.equal(ball.offsetTop,12);
+ assert.deepEqual(boxes(w),original);
+ w.dispatchEvent(new w.Event('pagehide'));
+ const next=page(t,chrome);await turn();
+ const restored=dockFixture(next);
+ assert.equal(restored.ball.offsetLeft,650);assert.equal(restored.ball.offsetTop,12);
+});
+test('custom toolbar is independent, fits resized fullscreen and can return to follow',async t=>{
+ const chrome=browser();
+ chrome.storage.session.data['playlist:1']=[source(1)];
+ const w=page(t,chrome);await turn();
+ const {ball,bar,grip,drag}=dockFixture(w);
+ drag(grip,120,280);
+ assert.equal(chrome.storage.local.data.playwallBar.mode,'custom');
+ drag(ball,230,0);
+ assert.deepEqual([bar.offsetLeft,bar.offsetTop],[120,280]);
+ w.innerWidth=390;w.innerHeight=480;
+ w.document.dispatchEvent(new w.Event('fullscreenchange'));
+ assert.ok(bar.offsetLeft>=0&&bar.offsetLeft+bar.offsetWidth<=390);
+ assert.ok(bar.offsetTop>=0&&bar.offsetTop+bar.offsetHeight<=480);
+ grip.dispatchEvent(new w.MouseEvent('dblclick'));
+ assert.equal(chrome.storage.local.data.playwallBar.mode,'follow');
+ assert.equal(bar.offsetTop,ball.offsetTop+52);
+});
+test('position settings apply to live walls and reset independently from playback',async t=>{
+ const chrome=browser();
+ chrome.storage.session.data['playlist:1']=[source(1)];
+ const w=page(t,chrome),prefs=page(t,chrome,'options');await turn();
+ const {ball,bar,grip,drag}=dockFixture(w);
+ const el=id=>prefs.document.getElementById(id);
+ el('edge').value='left';el('offset').value='25';el('bar').value='bottom';
+ el('offset').dispatchEvent(new prefs.Event('input'));
+ el('seekSeconds').value='15';
+ el('save').click();await turn();
+ assert.equal(ball.offsetLeft,12);assert.equal(ball.offsetTop,187);
+ assert.equal(bar.offsetTop,w.innerHeight-62);
+ drag(grip,200,100);
+ assert.equal(el('bar').value,'custom');
+ el('resetDock').click();await turn();
+ assert.equal(ball.offsetLeft,w.innerWidth-56);assert.equal(el('bar').value,'follow');
+ assert.equal(chrome.storage.local.data.playwallSettings.seekSeconds,15);
+});
 test('all five layouts, 1–6 tiles, both screen orientations',t=>{
  const w=page(t,browser(),'options');
  w.eval(read('wall.js'));
