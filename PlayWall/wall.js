@@ -226,6 +226,7 @@ globalThis.__quadStart=function(sources){
   t.el.addEventListener('pointerdown',e=>beginAdjust(t,e,false));
   t.el.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))maximize(t)});
   const layer=button(meta,'置顶',()=>front(t),'置顶该视频');layer.style.padding='3px 6px';
+  button(meta,'关闭',()=>removeTile(t),'关闭此视频').style.padding='3px 6px';
   t.switcher=button(meta,'原网页',()=>{
    if(!t.web)frameMode(t,true);else{t.manual=false;t.attempt=0;detect(t);if(!t.v)tip(t,'请先在原网页播放视频。如果仍无法识别，请使用网页自带控件。')}
   });
@@ -248,11 +249,29 @@ globalThis.__quadStart=function(sources){
   v.onerror=()=>{if(!closed&&v===t.v)frameMode(t)};
   fit(t);tip(t,'正在加载视频…',5000);v.src=source.src;
  }
+ function removeTile(t){
+  const i=tiles.indexOf(t);if(i<0)return;
+  if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t);clearTimeout(t.timer);t.el.remove();tiles.splice(i,1);
+  const si=sources.findIndex(s=>s.page===t.source.page);if(si>=0)sources.splice(si,1);
+  if(!tiles.length){close();return;}
+  arrange();wake();
+ }
+ function sync(next){
+  if(!Array.isArray(next))return false;
+  const incoming=next.slice(0,12);
+  if(!incoming.length){close();return true;}
+  for(const t of [...tiles])if(!incoming.some(s=>s.page===t.source.page))removeTile(t);
+  for(const s of incoming){
+   const t=tiles.find(x=>x.source.page===s.page);
+   if(t)t.source=s;else make(s,tiles.length);
+  }
+  sources.splice(0,sources.length,...incoming);arrange();return true;
+ }
  function close(){
   if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);state.abort();
   if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});
   for(const t of tiles){clearTimeout(t.timer);if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t)}
-  host.remove();delete globalThis.__quadClose;delete globalThis.__quadStart;
+  host.remove();delete globalThis.__quadClose;delete globalThis.__quadStart;delete globalThis.__quadSync;
  }
  const all=fn=>tiles.forEach(fn);
  button(top,'自动排布',arrange,'按当前相对位置无叠加排布').className='primary';
@@ -275,6 +294,7 @@ globalThis.__quadStart=function(sources){
  listen(brand,'click',dockWake);
  document.documentElement.append(host);
  globalThis.__quadClose=close;
+ globalThis.__quadSync=sync;
  sources.forEach((source,i)=>make(source,i));
  listen(document,'fullscreenchange',()=>{full.textContent=document.fullscreenElement===host?'退出全屏':'全屏';wake()});
  listen(wall,'pointermove',wake);

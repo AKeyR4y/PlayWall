@@ -16,3 +16,8 @@
   document.body.textContent='PlayWall 页面加载失败，请从扩展重新打开。';
  }
 })();
+chrome.runtime.onMessage.addListener(message=>{
+ if(message?.type==='playwall-sync'&&Array.isArray(message.sources)&&typeof globalThis.__quadSync==='function'){
+  globalThis.__quadSync(message.sources);
+ }
+});

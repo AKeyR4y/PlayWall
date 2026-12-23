@@ -20,6 +20,10 @@ function draw(){
  $('openCurrent').disabled=busy||!present;
 }
 async function save(){await chrome.storage.session.set({[key]:items})}
+async function sendToOpenPlayer(sources){
+ const pages=await chrome.tabs.query({url:chrome.runtime.getURL('player.html')});
+ await Promise.all(pages.filter(t=>t.id).map(t=>chrome.tabs.sendMessage(t.id,{type:'playwall-sync',sources}).catch(()=>{})));
+}
 async function run(fn){
  if(busy)return;
  busy=true;message('');draw();
@@ -65,9 +69,10 @@ async function init(){
   const entry={id:tab.id,origin,title:v.title};
   const i=items.findIndex(x=>x.id===tab.id);if(i===-1)items.push(entry);else items[i]=entry;
   await save();
+  try{await sendToOpenPlayer(await collectSources())}catch{}
   message(!v.found?'未识别到标准视频，将尝试载入原网页。':items.length>=3?'已加入。现在可以打开三格以上的自由画布。':'已加入。可以切到下一个视频。');
  });
- $('clear').onclick=()=>run(async()=>{items=[];await save()});
+ $('clear').onclick=()=>run(async()=>{items=[];await save();await sendToOpenPlayer([])});
  async function collectSources(){
   if(await execute(tab.id,()=>!!globalThis.__quadClose))throw Error('当前页已打开自由画布，请先关闭它。');
   const sources=[];
