@@ -1,0 +1,85 @@
+'use strict';
+const $=id=>document.getElementById(id);
+let tab,items=[],key,busy=false;
+function message(s){$('msg').textContent=s}
+function draw(){
+ $('count').textContent=items.length+' / 6';
+ $('list').replaceChildren();
+ for(let i=0;i<6;i++){
+  const it=items[i],li=document.createElement('li'),n=document.createElement('b'),name=document.createElement('span');
+  n.textContent='0'+(i+1);name.textContent=it?it.title:'等待加入';name.title=name.textContent;
+  li.append(n,name);
+  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save()});li.append(b)}
+  $('list').append(li);
+ }
+ const present=items.some(x=>x.id===tab.id);
+ $('add').textContent=present?'已加入 · 更新当前视频':'＋ 加入当前视频';
+ $('add').disabled=busy||(!present&&items.length===6);
+ $('clear').disabled=busy||!items.length;
+ $('open').disabled=busy||!present;
+}
+async function save(){await chrome.storage.session.set({[key]:items})}
+async function run(fn){
+ if(busy)return;
+ busy=true;message('');draw();
+ try{await fn()}catch(e){message(e.message||'操作失败，请重试。')}finally{busy=false;draw()}
+}
+async function execute(id,func,args=[]){
+ try{return (await chrome.scripting.executeScript({target:{tabId:id},func,args}))[0].result}
+ catch{throw new Error('无法访问所选页面。请切回对应的视频标签页，点击扩展重新加入。')}
+}
+function readVideo(expected){
+ if(location.origin!==expected||globalThis.__quadClose)return null;
+ const videos=[];
+ function scan(root){
+  for(const v of root.querySelectorAll('video')){
+   const r=v.getBoundingClientRect();
+   videos.push({v,size:r.width*r.height+(v.paused?0:1e7)+(v.videoWidth?1e6:0)});
+  }
+  for(const f of root.querySelectorAll('iframe')){try{if(f.contentDocument)scan(f.contentDocument)}catch{}}
+ }
+ scan(document);
+ const v=videos.sort((a,b)=>b.size-a.size)[0]?.v;
+ const url=v?.currentSrc||v?.src||'';
+ if(v)v.pause();
+ return {title:document.title.slice(0,100)||location.hostname,page:location.href,
+ src:v&&!v.mediaKeys&&!v.srcObject&&/^https?:\/\//i.test(url)?url:'',
+ time:v?.currentTime||0,volume:v?.volume??0.5,found:!!v};
+}
+async function init(){
+ [tab]=await chrome.tabs.query({currentWindow:true,active:true});
+ key='window'+tab.windowId;
+ const state=await chrome.storage.session.get(key);
+ const ids=new Set((await chrome.tabs.query({currentWindow:true})).map(t=>t.id));
+ items=(state[key]||[]).filter(x=>ids.has(x.id));
+ draw();
+ if(!/^https?:\/\//.test(tab.url||'')){
+  $('open').disabled=$('add').disabled=true;message('请先切到视频所在的网页，再点扩展。');return;
+ }
+ const origin=new URL(tab.url).origin;
+ $('add').onclick=()=>run(async()=>{
+  if(items.some(x=>x.origin!==origin&&x.id!==tab.id))throw Error('请选择同一网站的标签页，或先清空列表。');
+  const v=await execute(tab.id,readVideo,[origin]);
+  if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
+  const entry={id:tab.id,origin,title:v.title};
+  const i=items.findIndex(x=>x.id===tab.id);if(i===-1)items.push(entry);else items[i]=entry;
+  await save();
+  message(!v.found?'未识别到标准视频，将尝试载入原网页。':items.length>=3?'已加入。现在可以打开三格以上的自由画布。':'已加入。可以切到下一个视频。');
+ });
+ $('clear').onclick=()=>run(async()=>{items=[];await save()});
+ $('open').onclick=()=>run(async()=>{
+  if(await execute(tab.id,()=>!!globalThis.__quadClose))throw Error('当前页已打开自由画布，请先关闭它。');
+  const sources=[];
+  for(const [i,it] of items.entries()){
+   if(it.origin!==origin)throw Error('请在已加入的同一网站视频页操作。');
+   let value;try{value=await execute(it.id,readVideo,[origin])}catch{}
+   if(!value)throw Error('请检查第 '+(i+1)+' 格的页面，关闭已有四宫格后重新加入。');
+   sources.push(value);
+  }
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['wall.js']});
+  const ok=await execute(tab.id,data=>globalThis.__quadStart(data),[sources]);
+  if(!ok)throw Error('无法打开自由画布，请刷新视频页后重试。');
+  window.close();
+ });
+}
+init().catch(e=>message(e.message));
