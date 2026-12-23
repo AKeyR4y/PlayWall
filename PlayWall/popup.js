@@ -12,7 +12,7 @@ function draw(){
   li.className=it?'filled':'empty';
   n.textContent='0'+(i+1);name.textContent=it?it.title:'添加第 '+(i+1)+' 个视频';name.title=name.textContent;
   li.append(n,name);
-  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.setAttribute('aria-label','移除 '+it.title);b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save()});li.append(b)}
+  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.setAttribute('aria-label','移除 '+it.title);b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save();try{await sendToOpenPlayer(await collectSources())}catch{}});li.append(b)}
   $('list').append(li);
  }
  const present=items.some(x=>x.id===tab.id);

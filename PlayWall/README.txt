@@ -1,4 +1,4 @@
-PlayWall 3.6（Chrome 扩展）
+PlayWall 3.6.1（Chrome 扩展）
 ===========================
 
 这个版本不使用“共享标签页”，不会出现 Chrome 顶部的“正在将……共享到此标签页”提示。
@@ -6,10 +6,10 @@ PlayWall 3.6（Chrome 扩展）
 
 安装
 ----
-1. 解压 PlayWall-extension-v3.1.zip。
+1. 解压 PlayWall-extension-v3.6.1.zip。
 2. 打开 Chrome，地址栏输入 chrome://extensions。
 3. 打开右上角“开发者模式”。
-4. 点击“加载已解压的扩展程序”，选择解压后包含 manifest.json 的 PlayWall-extension-v3.1 文件夹。
+4. 点击“加载已解压的扩展程序”，选择解压后包含 manifest.json 的 PlayWall 文件夹。
 5. 将“PlayWall”固定到工具栏。
 
 使用
