@@ -12,7 +12,7 @@ globalThis.__quadStart=function(sources,options={}){
  put(root,'style','',`
  *{box-sizing:border-box}
  :host{font-family:"MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
- .wall{position:absolute;inset:0;z-index:2147483647;background:#08090b;overflow:hidden;font:14px/1.45 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI",sans-serif;color:#f5f7fa;direction:ltr;text-align:left;isolation:isolate}
+ .wall{position:absolute;inset:0;z-index:2147483647;background:#08090b;overflow:clip;font:14px/1.45 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI",sans-serif;color:#f5f7fa;direction:ltr;text-align:left;isolation:isolate}
  section{position:absolute;overflow:hidden;isolation:isolate;background:#08090b;border:1px solid #ffffff10;box-shadow:0 8px 24px #000b;touch-action:none}
  section:hover{border-color:#ff4d6d66;box-shadow:0 12px 32px #000d,0 0 0 1px #ff4d6d24}
  .media,video,iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -25,6 +25,14 @@ globalThis.__quadStart=function(sources,options={}){
  .top::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff08,transparent 42%)}
  .wall .dock-brand{position:absolute;z-index:2147483647;display:grid;place-items:center;width:44px;height:44px;border:3px solid #16161b;padding:0 0 0 2px;border-radius:50%;background:linear-gradient(145deg,#ff5574,#d71940);color:white;box-shadow:0 4px 14px #0008,0 0 0 1px #ffffff35;font-size:16px;transform:none}
  .wall .dock-brand:hover{box-shadow:0 4px 20px #df163f66,0 0 0 1px #ff7894}
+ .wall .dock-brand,.dock-brand .mark{transition:transform .18s ease-out,box-shadow .18s}
+ .dock-brand .mark{pointer-events:none;line-height:1}
+ .wall .dock-brand[aria-expanded="false"]{transform:translate(var(--tuck-x),var(--tuck-y));box-shadow:0 2px 8px #0007}
+ .dock-brand[aria-expanded="false"] .mark{transform:translate(calc(var(--tuck-x) * -.34),calc(var(--tuck-y) * -.34)) scale(.72)}
+ /* Keep the pointer over the control as the ball slides away from the edge. */
+ .dock-brand[aria-expanded="true"]:not(.moving)::after{content:"";position:absolute;inset:-3px;transform:translate(calc(var(--tuck-x) * .45),calc(var(--tuck-y) * .45))}
+ .wall .dock-brand.moving,.dock-brand.moving .mark{transition:none}
+ @media(prefers-reduced-motion:reduce){.wall .dock-brand,.dock-brand .mark,.wall .top{transition:none}}
  .dock-label{position:relative;display:flex;gap:7px;align-items:center;min-height:30px;padding:0 6px;font:600 11px/1.3 "MiSans",sans-serif;letter-spacing:.07em;color:#d1d4dc}
  .dock-label::before{content:"";width:10px;height:16px;background:radial-gradient(circle,#adb2be 1.2px,transparent 1.5px) center/5px 5px}
  .wall .dock-brand,.dock-label{cursor:grab;touch-action:none;user-select:none}
@@ -72,8 +80,10 @@ globalThis.__quadStart=function(sources,options={}){
  @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.source-title{max-width:34vw}}
  `);
  const wall=put(root,'div','wall'),tiles=[];
- const brand=button(wall,'▶',dockWake,'拖动小球停靠到四边，点击展开控制条');
+ const brand=button(wall,'',dockWake,'拖动小球停靠到四边，点击展开控制条');
  brand.className='dock-brand';
+ brand.setAttribute('aria-label','PlayWall 播放控制');
+ put(brand,'span','mark','▶');
  const top=put(wall,'div','top'),statusPanel=put(wall,'div','status-panel off');
  const grip=put(top,'span','dock-label','PLAYWALL');
  const dockGuide=put(wall,'div','dock-guide off');
@@ -230,6 +240,11 @@ globalThis.__quadStart=function(sources,options={}){
   if(closed||moving)return;
   const br=dockArea(brand),bp=anchor(br,ball.edge,ball.offset);
   place(brand,bp);
+  // Slide the center onto the viewport boundary without changing the saved anchor.
+  const dx=ball.edge==='left'?-1:ball.edge==='right'?1:0;
+  const dy=ball.edge==='top'?-1:ball.edge==='bottom'?1:0;
+  brand.style.setProperty('--tuck-x',dx*(br.left+br.width/2)+'px');
+  brand.style.setProperty('--tuck-y',dy*(br.top+br.height/2)+'px');
   const vertical=bar.mode==='left'||bar.mode==='right'||(bar.mode==='custom'&&bar.vertical);
   top.classList.toggle('side',!!vertical);
   const sideBall=ball.edge==='left'||ball.edge==='right';
@@ -259,7 +274,7 @@ globalThis.__quadStart=function(sources,options={}){
   top.classList.remove('dock-collapsed');
   brand.setAttribute('aria-expanded','true');
   if(settings.autoHideMs>0&&!moving)dockTimer=setTimeout(()=>{
-   if(moving||top.matches(':hover')||brand.matches(':hover')||top.querySelector(':focus-visible'))return;
+   if(moving||top.matches(':hover')||brand.matches(':hover,:focus-visible')||top.querySelector(':focus-visible'))return;
    top.classList.add('dock-collapsed');
    brand.setAttribute('aria-expanded','false');
   },settings.autoHideMs);
@@ -277,7 +292,7 @@ globalThis.__quadStart=function(sources,options={}){
   const start={x:el.offsetLeft,y:el.offsetTop},r=dockArea(el);
   let point=start,started=false;
   moving=el;
-  clearTimeout(dockTimer);
+  dockWake();
   const events=new AbortController(),opts={signal:events.signal};
   function move(ev){
    if(ev.pointerId!==e.pointerId)return;

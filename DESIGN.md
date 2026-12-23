@@ -82,7 +82,7 @@ Red belongs to the brand and high-priority interaction. It should not fill every
 - Group controls by layout, playback, seeking, viewing and exit.
 - Separate groups with spacing and a hairline divider.
 - Keep the brand mark visible when the toolbar collapses.
-- The collapsed control must remain fully visible and clearly expandable.
+- When idle, tuck half of the ball behind its docked edge. Keep the play mark visible and reveal the full control on hover or keyboard focus.
 
 ### Video tiles
 

@@ -73,6 +73,56 @@ function dockFixture(w){
  w.dispatchEvent(new w.Event('resize'));
  return {ball,bar,grip,drag};
 }
+test('idle ball tucks exactly halfway on all edges, wakes on hover and stays out during drag',async t=>{
+ const chrome=browser();
+ chrome.storage.session.data['playlist:1']=[source(1)];
+ const w=page(t,chrome);
+ let timeout;
+ const schedule=w.setTimeout.bind(w);
+ w.setTimeout=(fn,ms,...args)=>{
+  if(ms===1500){timeout=fn;return 0}
+  return schedule(fn,ms,...args);
+ };
+ await turn();
+ const {ball,bar}=dockFixture(w);
+ for(const edge of ['left','right','top','bottom']){
+  await chrome.storage.local.set({playwallBall:{edge,offset:.33}});
+  const original=[ball.offsetLeft,ball.offsetTop,bar.offsetLeft,bar.offsetTop];
+  ball.dispatchEvent(new w.MouseEvent('pointerleave'));
+  timeout();
+  assert.equal(ball.getAttribute('aria-expanded'),'false');
+  assert.ok(bar.classList.contains('dock-collapsed'));
+  const x=ball.offsetLeft+ball.offsetWidth/2+parseFloat(ball.style.getPropertyValue('--tuck-x'));
+  const y=ball.offsetTop+ball.offsetHeight/2+parseFloat(ball.style.getPropertyValue('--tuck-y'));
+  if(edge==='left'||edge==='right')assert.equal(x,edge==='left'?0:w.innerWidth);
+  else assert.equal(y,edge==='top'?0:w.innerHeight);
+  ball.dispatchEvent(new w.MouseEvent('pointerenter'));
+  assert.equal(ball.getAttribute('aria-expanded'),'true');
+  assert.ok(!bar.classList.contains('dock-collapsed'));
+  assert.deepEqual([ball.offsetLeft,ball.offsetTop,bar.offsetLeft,bar.offsetTop],original);
+ }
+ timeout();
+ ball.dispatchEvent(new w.MouseEvent('focusin'));
+ assert.equal(ball.getAttribute('aria-expanded'),'true');
+ ball.dispatchEvent(new w.MouseEvent('pointerdown',{button:0}));
+ timeout();
+ assert.equal(ball.getAttribute('aria-expanded'),'true');
+ w.dispatchEvent(new w.MouseEvent('pointercancel'));
+});
+test('disabling automatic collapse keeps the ball and toolbar visible',async t=>{
+ const chrome=browser();
+ chrome.storage.local.data.playwallSettings={autoHideMs:0};
+ chrome.storage.session.data['playlist:1']=[source(1)];
+ const w=page(t,chrome);await turn();
+ const {ball,bar}=dockFixture(w);
+ let scheduled=false;
+ w.setTimeout=()=>{scheduled=true};
+ ball.dispatchEvent(new w.MouseEvent('pointerleave'));
+ bar.dispatchEvent(new w.MouseEvent('pointerleave'));
+ assert.equal(scheduled,false);
+ assert.equal(ball.getAttribute('aria-expanded'),'true');
+ assert.ok(!bar.classList.contains('dock-collapsed'));
+});
 test('ball snaps to each edge, toolbar follows, cancel restores and refresh remembers',async t=>{
  const chrome=browser(),local=chrome.storage.local.data;
  chrome.storage.session.data['playlist:1']=[source(1),source(2)];
