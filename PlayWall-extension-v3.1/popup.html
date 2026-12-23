@@ -8,12 +8,12 @@ p{font-size:13px;color:#c1b4ba;margin:10px 0 16px}
 button{cursor:pointer;color:inherit;font:inherit;border:1px solid #ffffff12;background:#251d23;padding:8px 13px;border-radius:10px;transition:background .16s,transform .16s,border-color .16s}button:hover{background:#42202b;border-color:#ff426466;transform:translateY(-1px)}button:disabled{cursor:default;opacity:.45;transform:none}
 #add{width:100%;background:linear-gradient(135deg,#ff3c5d,#d61239);border-color:#ff7388;color:#fff;font-weight:700;box-shadow:0 8px 22px #e0193d40}#add:hover{background:linear-gradient(135deg,#ff5572,#ef244c)}
 ol{padding:0;margin:14px 0}li{height:42px;border-bottom:1px solid #ffffff10}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}li button{padding:1px 9px;color:#ff9bad}b{color:#ff536f;font:600 13px Consolas,monospace}small{display:block;color:#8e7d84;margin-top:12px}#msg{color:#ffb4bf;margin-top:8px}
-#clear{color:#d3c7cb;background:#19161a}#open{flex:1;background:#f12649;border-color:#ff5872;color:#fff;font-weight:700}
+#clear{color:#d3c7cb;background:#19161a}#open,#openCurrent{flex:1;background:#f12649;border-color:#ff5872;color:#fff;font-weight:700}#openCurrent{background:#251d23;color:#ffdce2}
 </style></head><body>
 <header><h1>PlayWall</h1><span id="count"></span></header>
-<p>在同一网站的 3～6 个标签页中各播放几秒，再分别加入。加入后原视频会暂停。请保留这些标签页。</p>
+<p>在同一网站的 3～6 个标签页中各播放几秒，再分别加入。加入后原视频会暂停。默认在新的 PlayWall 页面展开，无法直接读取的视频可用“当前页打开”。</p>
 <button id="add">＋ 加入当前视频</button>
 <ol id="list"></ol>
-<footer><button id="clear">清空列表</button><button id="open">打开自由画布</button></footer>
+<footer><button id="clear">清空列表</button><button id="open">新页面打开</button><button id="openCurrent">当前页打开</button></footer>
 <div id="msg" role="status"></div><small>无需共享屏幕。列表只在本次浏览器会话中保留。</small>
 <script src="popup.js"></script></body></html>

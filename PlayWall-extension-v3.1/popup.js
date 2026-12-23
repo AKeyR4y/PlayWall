@@ -17,6 +17,7 @@ function draw(){
  $('add').disabled=busy||(!present&&items.length===6);
  $('clear').disabled=busy||!items.length;
  $('open').disabled=busy||!present;
+ $('openCurrent').disabled=busy||!present;
 }
 async function save(){await chrome.storage.session.set({[key]:items})}
 async function run(fn){
@@ -67,7 +68,7 @@ async function init(){
   message(!v.found?'未识别到标准视频，将尝试载入原网页。':items.length>=3?'已加入。现在可以打开三格以上的自由画布。':'已加入。可以切到下一个视频。');
  });
  $('clear').onclick=()=>run(async()=>{items=[];await save()});
- $('open').onclick=()=>run(async()=>{
+ async function collectSources(){
   if(await execute(tab.id,()=>!!globalThis.__quadClose))throw Error('当前页已打开自由画布，请先关闭它。');
   const sources=[];
   for(const [i,it] of items.entries()){
@@ -76,6 +77,16 @@ async function init(){
    if(!value)throw Error('请检查第 '+(i+1)+' 格的页面，关闭已有四宫格后重新加入。');
    sources.push(value);
   }
+  return sources;
+ }
+ $('open').onclick=()=>run(async()=>{
+  const sources=await collectSources();
+  await chrome.storage.session.set({playwallLaunch:{sources,createdAt:Date.now()}});
+  await chrome.tabs.create({url:chrome.runtime.getURL('player.html')});
+  window.close();
+ });
+ $('openCurrent').onclick=()=>run(async()=>{
+  const sources=await collectSources();
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['wall.js']});
   const ok=await execute(tab.id,data=>globalThis.__quadStart(data),[sources]);
   if(!ok)throw Error('无法打开自由画布，请刷新视频页后重试。');

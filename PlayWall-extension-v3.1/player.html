@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayWall 播放页面</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050507;color:#fff}</style>
+</head>
+<body>
+<script src="wall.js"></script>
+<script>
+'use strict';
+(async()=>{
+  const state=await chrome.storage.session.get('playwallLaunch');
+  const launch=state.playwallLaunch;
+  await chrome.storage.session.remove('playwallLaunch');
+  if(!launch||!Array.isArray(launch.sources)||!launch.sources.length){
+    document.body.textContent='没有可播放的视频，请从 PlayWall 扩展重新打开。';
+    return;
+  }
+  if(!globalThis.__quadStart(launch.sources)){
+    document.body.textContent='PlayWall 无法初始化，请关闭此页后重试。';
+  }
+})();
+</script>
+</body>
+</html>
