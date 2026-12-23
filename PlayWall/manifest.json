@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PlayWall",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "minimum_chrome_version": "116",
   "description": "专注型自由视频画布，支持悬浮播放器球、独立控制、拖动缩放与全屏播放。",
   "permissions": [

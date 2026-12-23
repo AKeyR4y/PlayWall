@@ -68,7 +68,6 @@ async function init(){
  }
  const origin=new URL(tab.url).origin;
  $('add').onclick=()=>run(async()=>{
-  if(items.some(x=>x.origin!==origin&&x.id!==tab.id))throw Error('请选择同一网站的标签页，或先清空列表。');
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
   const entry={id:tab.id,origin,title:v.title,page:v.page};
@@ -82,8 +81,7 @@ async function init(){
   if(await execute(tab.id,()=>!!globalThis.__quadClose))throw Error('当前页已打开自由画布，请先关闭它。');
   const sources=[];
   for(const [i,it] of items.entries()){
-   if(it.origin!==origin)throw Error('请在已加入的同一网站视频页操作。');
-   let value;try{value=await execute(it.id,readVideo,[origin])}catch{}
+   let value;try{value=await execute(it.id,readVideo,[it.origin])}catch{}
    if(!value)throw Error('请检查第 '+(i+1)+' 格的页面，关闭已有四宫格后重新加入。');
    value.tabId=it.id;
    sources.push(value);
@@ -97,6 +95,7 @@ async function init(){
   window.close();
  });
  $('openCurrent').onclick=()=>run(async()=>{
+  if(new Set(items.map(x=>x.origin)).size>1)throw Error('混合网站视频请使用“打开播放页”。当前页打开只支持同一网站。');
   const sources=await collectSources();
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['wall.js']});
   const ok=await execute(tab.id,data=>globalThis.__quadStart(data),[sources]);
