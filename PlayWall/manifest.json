@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PlayWall",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "minimum_chrome_version": "116",
   "description": "黑红风格的自由视频画布，支持悬浮播放器球、独立控制、拖动缩放与全屏播放。",
   "permissions": [
