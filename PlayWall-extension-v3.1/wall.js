@@ -51,6 +51,7 @@ globalThis.__quadStart=function(sources){
  .sleep{cursor:none}.meta,.tools{transition:opacity .18s}
  section.web .tools{display:none}section.web .meta{top:auto;bottom:10px;opacity:1;pointer-events:auto}
  .blank{display:grid;place-items:center;background:#0b0b0f;color:#8a7880}
+ .drop-target{border-color:#ff4264!important;box-shadow:0 0 0 2px #ff426466,0 12px 32px #000d!important}
  .maximized{border:0!important;box-shadow:none!important}
  @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.top{right:12px;top:12px;max-width:calc(100vw - 24px)}.top.dock-collapsed{right:-27px}.top.dock-collapsed:hover{right:12px}}
  `);
@@ -72,18 +73,28 @@ globalThis.__quadStart=function(sources){
  function arrange(){const a=preset(tiles.length);tiles.forEach((t,i)=>{t.maximized=false;t.el.classList.remove('maximized');setBox(t,a[i]||{x:0,y:0,w:100,h:100});});front(tiles[tiles.length-1]);}
  function front(t){if(!t)return;t.z=1+Math.max(0,...tiles.map(x=>x.z||1));t.el.style.zIndex=t.z;}
  function maximize(t){if(!t)return;if(t.maximized){t.maximized=false;t.el.classList.remove('maximized');setBox(t,t.before||{x:0,y:0,w:100,h:100});}else{t.before={...t.box};t.maximized=true;t.el.classList.add('maximized');front(t);setBox(t,{x:0,y:0,w:100,h:100});}wake();}
- function swapAtDrop(t,x,y){
-  if(!t||t.maximized)return false;
-  const target=tiles.find(other=>other!==t&&!other.maximized&&(()=>{const r=other.el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})());
-  if(!target)return false;
-  const a={...t.box},b={...target.box};setBox(t,b);setBox(target,a);front(t);tip(t,'已交换视频位置',1200);return true;
+ function dropTarget(t,x,y){
+  if(!t||t.maximized)return null;
+  const own=t.el.getBoundingClientRect(),cx=(own.left+own.right)/2,cy=(own.top+own.bottom)/2;
+  return tiles.find(other=>other!==t&&!other.maximized&&(()=>{const r=other.el.getBoundingClientRect();return cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom})())
+   ||tiles.find(other=>other!==t&&!other.maximized&&(()=>{const r=other.el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})())
+   ||null;
+ }
+ function markDropTarget(target){tiles.forEach(t=>t.el.classList.toggle('drop-target',t===target));}
+ function swapAtDrop(t,target){
+  markDropTarget(null);
+  if(!t||!target)return false;
+  const a={...t.box},b={...target.box};setBox(t,b);setBox(target,a);
+  const ia=tiles.indexOf(t),ib=tiles.indexOf(target);
+  if(ia>=0&&ib>=0)[tiles[ia],tiles[ib]]=[tiles[ib],tiles[ia]];
+  front(t);tip(t,'已交换视频位置，自动排布会保留这个顺序',1500);return true;
  }
  function beginAdjust(t,e,resize=false){
   if(e.button!==0||e.target.closest('button,input'))return;
   e.preventDefault();e.stopPropagation();front(t);dragging=true;
-  const sx=e.clientX,sy=e.clientY,b={...t.box},r=wall.getBoundingClientRect();
-  const move=ev=>{const dx=(ev.clientX-sx)/r.width*100,dy=(ev.clientY-sy)/r.height*100;setBox(t,resize?{x:b.x,y:b.y,w:b.w+dx,h:b.h+dy}:{x:b.x+dx,y:b.y+dy,w:b.w,h:b.h});wake();};
-  const end=ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);if(!resize)swapAtDrop(t,ev.clientX,ev.clientY);dragging=false;wake();};
+  const sx=e.clientX,sy=e.clientY,b={...t.box},r=wall.getBoundingClientRect();let moved=false;
+  const move=ev=>{const dx=(ev.clientX-sx)/r.width*100,dy=(ev.clientY-sy)/r.height*100;moved=moved||Math.abs(ev.clientX-sx)>4||Math.abs(ev.clientY-sy)>4;setBox(t,resize?{x:b.x,y:b.y,w:b.w+dx,h:b.h+dy}:{x:b.x+dx,y:b.y+dy,w:b.w,h:b.h});if(!resize)markDropTarget(moved?dropTarget(t,ev.clientX,ev.clientY):null);wake();};
+  const end=ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);if(!resize&&moved)swapAtDrop(t,dropTarget(t,ev.clientX,ev.clientY));else markDropTarget(null);dragging=false;wake();};
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});
  }
  function dockWake(){
