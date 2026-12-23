@@ -1,6 +1,6 @@
 # PlayWall Design System
 
-PlayWall is a keyboard-friendly video wall for comparing several videos from the same website. Its interface should feel like a focused desktop utility, with the product surface carrying the brand instead of a decorative marketing layer.
+PlayWall is a keyboard-friendly video wall for comparing up to six videos across websites in a dedicated tab, or same-origin videos in an in-page canvas. Its interface should feel like a focused desktop utility, with the product surface carrying the brand instead of a decorative marketing layer.
 
 This document adapts the publicly observable principles of Raycast to PlayWall. It is an original project guide and is not an official Raycast document.
 

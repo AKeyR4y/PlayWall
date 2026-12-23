@@ -1,3 +1,29 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PlayWall 设置</title><style>
 :root{color-scheme:dark;--bg:#08090b;--card:#12151a;--line:#ffffff16;--text:#f4f6f8;--muted:#9299a4;--accent:#ff4d6d}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(800px 420px at 90% 0,#32121d,#08090b 65%);color:var(--text);font:14px/1.6 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI",sans-serif;padding:48px 24px}.shell{max-width:680px;margin:auto}.eyebrow{color:var(--muted);font:600 11px Consolas,monospace;letter-spacing:.14em}h1{margin:4px 0 8px;font-size:30px}p{color:var(--muted);margin:0 0 28px}.card{background:#12151ae8;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 18px 50px #0007}.row{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}.label{font-weight:700}.hint{color:var(--muted);font-size:12px;margin-top:3px}select,input{width:100%;background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit}footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}button{background:#20232a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 15px;font:inherit;cursor:pointer}button.primary{background:var(--accent);border-color:#ff7890;color:#fff;font-weight:700}#status{color:#75dda9;min-height:24px;margin-top:12px}@media(max-width:620px){.row{grid-template-columns:1fr}}
-</style></head><body><main class="shell"><div class="eyebrow">PLAYWALL / SETTINGS</div><h1>播放页设置</h1><p>设置会保存到当前浏览器，用于新打开的 PlayWall 播放页。</p><section class="card"><div class="row"><div><div class="label">默认布局</div><div class="hint">自动排布时使用的布局倾向</div></div><select id="layout"><option value="relative">相对位置</option><option value="grid">标准网格</option><option value="wide">横屏优先</option><option value="portrait">竖屏优先</option><option value="square">接近方形</option></select></div><div class="row"><div><div class="label">默认画面模式</div><div class="hint">视频填满格子或保持完整比例</div></div><select id="fit"><option value="cover">铺满格子</option><option value="contain">完整画面</option></select></div><div class="row"><div><div class="label">悬浮条收起时间</div><div class="hint">鼠标离开后自动收起</div></div><select id="hide"><option value="1000">1 秒</option><option value="1500">1.5 秒</option><option value="2200">2.2 秒</option><option value="0">不自动收起</option></select></div><div class="row"><div><div class="label">快捷跳转秒数</div><div class="hint">左右方向键和工具栏跳转步长</div></div><select id="seek"><option value="5">5 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="30">30 秒</option></select></div></section><footer><button id="reset">恢复默认</button><button id="save" class="primary">保存设置</button></footer><div id="status" role="status"></div></main><script src="options.js"></script></body></html>
+
+body{padding:32px 20px 48px}.card{padding:6px 22px}.row{grid-template-columns:minmax(0,1fr) minmax(140px,190px)}
+h2{font-size:14px;margin:24px 0 10px;color:#dae0e7}.eyebrow{color:#ff728b}
+select:focus-visible,button:focus-visible{outline:2px solid #ff728b;outline-offset:3px}
+button.primary{background:#d61b43}button:hover{filter:brightness(1.12)}
+#status{margin:0 auto 0 0;align-self:center}footer{flex-wrap:wrap}
+@media(max-width:500px){.row{grid-template-columns:1fr;gap:6px}#status{width:100%}}
+</style></head>
+<body><main class="shell">
+<div class="eyebrow">PLAYWALL / SETTINGS</div>
+<h1>播放设置</h1>
+<p>设置保存在本机，下次打开画布时生效。恢复已有画布时优先保留上次的布局和画面模式。</p>
+<h2>画布与控制条</h2>
+<section class="card">
+<label class="row"><span>默认布局</span><select id="layout">
+<option value="relative">相对位置</option><option value="grid">监控墙 · 等分网格</option>
+<option value="wide">横屏优先 · 16∶9</option><option value="portrait">竖屏优先 · 9∶16</option><option value="square">方形优先 · 1∶1</option>
+</select></label>
+<label class="row"><span>默认画面模式</span><select id="defaultFit"><option value="cover">铺满格子</option><option value="contain">完整画面</option></select></label>
+<label class="row"><span>鼠标移出后收起控制条</span><select id="autoHideMs"><option value="1000">1 秒</option><option value="1500">1.5 秒</option><option value="2200">2.2 秒</option><option value="0">不自动收起</option></select></label>
+<label class="row"><span>每次快进或后退</span><select id="seekSeconds"><option value="5">5 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="30">30 秒</option></select></label>
+</section>
+<h2>画布快捷键</h2>
+<section class="card" id="bindings"></section>
+<div class="hint">鼠标移到视频上可单独控制。按住 Shift 同时控制所有可控视频。</div>
+<footer><div id="status" role="status"></div><button id="reset">恢复默认</button><button id="save" class="primary">保存设置</button></footer>
+</main><script src="options.js"></script></body></html>

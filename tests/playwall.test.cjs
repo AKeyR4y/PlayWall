@@ -1,0 +1,216 @@
+// Run with node --test tests/playwall.test.cjs and jsdom 26 available to Node.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {JSDOM}=require('jsdom');
+const read=name=>readFileSync(join(__dirname,'../PlayWall',name),'utf8');
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
+const source=(tabId,extra={})=>({tabId,token:'item'+tabId,title:'Video '+tabId,
+ page:'https://site.test/watch',origin:'https://site.test',src:'https://site.test/'+tabId+'.mp4',
+ time:18,volume:.7,muted:false,reason:'direct',...extra});
+function event(){
+ const listeners=[];
+ return {addListener:fn=>listeners.push(fn),removeListener:fn=>listeners.splice(listeners.indexOf(fn),1),emit:(...args)=>listeners.forEach(fn=>fn(...args))};
+}
+function storage(data={}){
+ const onChanged=event();
+ return {data,onChanged,get:async()=>structuredClone(data),
+  set:async values=>{
+   Object.assign(data,structuredClone(values));
+   for(const key of Object.keys(values))onChanged.emit({[key]:{newValue:structuredClone(values[key])}});
+  },
+  remove:async keys=>{for(const key of [keys].flat()){delete data[key];onChanged.emit({[key]:{}})}}
+ };
+}
+function browser(){
+ const runtime={id:'test',onMessage:event(),sendMessage:m=>new Promise(resolve=>runtime.onMessage.emit(m,{id:'test'},resolve))};
+ const chrome={runtime,storage:{session:storage(),local:storage()},
+  tabs:{sendMessage:async(id,m)=>runtime.onMessage.emit(m,{id:runtime.id},()=>{}),getCurrent:async()=>({windowId:1}),get:async id=>({id,windowId:id>10?2:1}),
+    onRemoved:event(),onDetached:event()},windows:{onRemoved:event()}};
+ require('node:vm').runInNewContext(read('background.js'),{chrome,crypto,console});
+ return chrome;
+}
+function page(t,chrome,file='player',url='chrome-extension://test/'+file+'.html'){
+ const dom=new JSDOM(read(file+'.html'),{url,runScripts:'outside-only'});
+ const w=dom.window;
+ t.after(()=>w.close());
+ w.chrome=chrome;
+ const attach=w.Element.prototype.attachShadow;
+ w.Element.prototype.attachShadow=function(opts){return w.root=attach.call(this,opts)};
+ Object.defineProperties(w.HTMLMediaElement.prototype,{
+  paused:{get(){return !this.playing}},duration:{get(){return 360}}
+ });
+ w.HTMLMediaElement.prototype.load=function(){};
+ w.HTMLMediaElement.prototype.play=async function(){this.playing=true;this.dispatchEvent(new w.Event('play'))};
+ w.HTMLMediaElement.prototype.pause=function(){this.playing=false;this.dispatchEvent(new w.Event('pause'))};
+ for(const tag of w.document.querySelectorAll('script[src]'))
+  require('node:vm').runInContext(read(tag.getAttribute('src')),dom.getInternalVMContext());
+ return w;
+}
+const btn=(root,name)=>[...root.querySelectorAll('button')].find(b=>b.textContent.startsWith(name));
+const boxes=w=>Array.from(w.root.querySelectorAll('section'),s=>
+ ['left','top','width','height'].map(k=>parseFloat(s.style[k])));
+test('all five layouts, 1–6 tiles, both screen orientations',t=>{
+ const w=page(t,browser(),'options');
+ w.eval(read('wall.js'));
+ for(const [iw,ih] of [[1920,1080],[720,1280]]){
+  w.innerWidth=iw;w.innerHeight=ih;
+  for(const [layout,ratio] of Object.entries({relative:0,grid:0,wide:16/9,portrait:9/16,square:1})){
+   for(let n=1;n<=6;n++){
+    assert.ok(w.__quadStart(Array.from({length:n},(_,i)=>source(i)),{settings:{layout}}));
+    btn(w.root,'自动排布').click();
+    const tiles=boxes(w);
+    assert.equal(tiles.length,n);
+    tiles.forEach(([x,y,a,b],i)=>{
+     assert.ok(x>=-1e-6&&y>=-1e-6&&x+a<=100.000001&&y+b<=100.000001);
+     if(ratio)assert.ok(Math.abs(a*iw/(b*ih)-ratio)<1e-5);
+     for(const [u,v,c,d] of tiles.slice(0,i))
+      assert.ok(u+c<=x+1e-5||x+a<=u+1e-5||v+d<=y+1e-5||y+b<=v+1e-5);
+    });
+    w.__quadClose();
+   }
+  }
+ }
+});
+test('refresh restores layout, fit, playing, zero time/volume and muted state',async t=>{
+ const chrome=browser(),data=chrome.storage.session.data;
+ data['playlist:1']=[source(1),source(2)];
+ const w=page(t,chrome);await turn();
+ const v=w.root.querySelector('video');v.onloadedmetadata();
+ btn(w.root,'布局').click();btn(w.root,'布局').click();
+ btn(w.root,'完整画面').click();
+ v.currentTime=0;v.volume=0;v.muted=true;await v.play();
+ const prev=boxes(w);
+ w.dispatchEvent(new w.Event('pagehide'));
+ assert.equal(data['playback:1'].layout,'wide');
+ const fresh=page(t,chrome);await turn();
+ const video=fresh.root.querySelector('video');video.onloadedmetadata();
+ assert.deepEqual(boxes(fresh),prev);
+ assert.equal(video.style.objectFit,'contain');
+ assert.deepEqual([video.currentTime,video.volume,video.muted,video.paused],[0,0,true,false]);
+});
+test('playlist sync, same URL tabs, other windows, close, empty and refill',async t=>{
+ const chrome=browser(),w=page(t,chrome);await turn();
+ const add=id=>chrome.runtime.sendMessage({type:'playlist',action:'add',source:source(id),windowId:id>10?2:1});
+ await Promise.all([add(1),add(2),add(11)]);
+ const main=w.root.querySelector('video');
+ assert.equal(boxes(w).length,2);
+ chrome.tabs.onRemoved.emit(2,{windowId:1});await turn();
+ assert.equal(boxes(w).length,1);
+ assert.equal(w.root.querySelector('video'),main);
+ w.root.querySelector('.meta [title="关闭此视频"]').click();await turn();
+ assert.equal(w.__quadSync,undefined);
+ assert.equal(chrome.storage.session.data['playlist:2'].length,1);
+ await add(3);assert.equal(boxes(w).length,1);
+ assert.equal(w.root.querySelector('video').src,source(3).src);
+});
+test('settings reject conflicts and apply the custom jump key and step',async t=>{
+ const chrome=browser(),prefs=page(t,chrome,'options');await turn();
+ const el=id=>prefs.document.getElementById(id);
+ el('forward').value='Space';el('save').click();
+ assert.match(el('status').textContent,/重复/);
+ el('forward').value='KeyL';el('seekSeconds').value='30';el('save').click();await turn();
+ chrome.storage.session.data['playlist:1']=[source(1)];
+ const w=page(t,chrome);await turn();
+ const video=w.root.querySelector('video');video.onloadedmetadata();
+ w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'ArrowRight'}));
+ assert.equal(video.currentTime,18);
+ w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyL'}));
+ assert.equal(video.currentTime,48);
+});
+test('diagnostics distinguish loading, direct playback and fallback sources',async t=>{
+ const chrome=browser();
+ chrome.storage.session.data['playlist:1']=[source(1),...['blob','mse','iframe','drm'].map((reason,i)=>source(i+2,{src:'',reason}))];
+ const w=page(t,chrome);await turn();
+ btn(w.root,'状态').click();
+ const panel=w.root.querySelector('.status-panel');
+ for(const hint of ['加载中','blob','MediaSource','内嵌网页','受保护'])assert.ok(panel.textContent.includes(hint));
+ const v=w.root.querySelector('video');v.onloadedmetadata();await v.play();
+ assert.match(panel.textContent,/播放中/);
+ v.onerror();assert.match(panel.textContent,/加载失败/);
+});
+test('popup adds just the active source, reuses player, removes and clears across origins',async t=>{
+ const chrome=browser(),calls=[];
+ let active=1;
+ chrome.tabs.query=async()=>[{id:active,windowId:1,url:'https://site'+active+'.test/play'}];
+ chrome.scripting={executeScript:async({target,args})=>{
+  calls.push(target.tabId);
+  return [{result:source(target.tabId,{page:args[0]+'/play'})}];
+ }};
+ chrome.runtime.getURL=name=>'chrome-extension://test/'+name;
+ chrome.runtime.getContexts=async()=>[{tabId:98}];
+ chrome.tabs.update=async id=>calls.push(id);
+ const a=page(t,chrome,'popup');await turn();
+ a.document.getElementById('add').click();await turn();
+ active=2;
+ const b=page(t,chrome,'popup');await turn();
+ const player=page(t,chrome);await turn();
+ const el=id=>b.document.getElementById(id);
+ el('add').click();await turn();
+ assert.equal(boxes(player).length,2);
+ assert.equal(el('openCurrent').disabled,true);
+ b.close=()=>{};
+ el('open').click();await turn();
+ assert.deepEqual(calls,[1,2,98]);
+ b.document.querySelector('li button').click();await turn();
+ assert.equal(boxes(player).length,1);
+ assert.equal(el('openCurrent').disabled,false);
+ el('clear').click();await turn();
+ assert.equal(player.__quadSync,undefined);
+});
+test('current page respects origin, swap starts from the original box and closed tabs disappear',async t=>{
+ const chrome=browser();
+ const w=page(t,chrome,'options','https://site.test/watch');
+ w.eval(read('wall.js'));
+ assert.equal(w.__quadStart([source(3,{page:'https://other.test'})]),false);
+ const items=[source(1),source(2)];
+ chrome.storage.session.data['playlist:1']=items;
+ assert.ok(w.__quadStart(items));
+ w.root.querySelector('.wall').getBoundingClientRect=()=>({width:1000,height:500});
+ const tiles=[...w.root.querySelectorAll('section')];
+ tiles.forEach(tile=>tile.getBoundingClientRect=()=>{
+  const left=parseFloat(tile.style.left)*10;
+  return {left,right:left+500,top:0,bottom:500};
+ });
+ function pointer(target,type,x){
+  target.dispatchEvent(new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:200,button:0}));
+ }
+ pointer(tiles[0],'pointerdown',200);
+ pointer(w,'pointermove',700);
+ pointer(w,'pointerup',700);
+ btn(w.root,'自动排布').click();
+ assert.deepEqual(boxes(w).map(b=>b[0]),[50,0]);
+ chrome.tabs.onRemoved.emit(2,{windowId:1});await turn();
+ assert.equal(boxes(w).length,1);
+ w.__quadClose();
+});
+test('source scan reports iframe, blob, MediaSource, DRM, stream and direct video',async t=>{
+ const chrome=browser();
+ chrome.tabs.query=async()=>[{id:1,windowId:1,url:'https://site.test/watch'}];
+ const w=page(t,chrome,'popup','https://site.test/watch');await turn();
+ const doc=w.document;
+ const scan=()=>w.readVideo(w.location.origin);
+ assert.equal(scan().reason,'missing');
+ const f=doc.createElement('iframe');
+ Object.defineProperty(f,'contentDocument',{value:null});
+ doc.body.append(f);
+ assert.equal(scan().reason,'iframe');
+ const video=doc.createElement('video');
+ doc.body.append(video);
+ video.src='blob:https://site.test/item';
+ assert.equal(scan().reason,'blob');
+ video.srcObject=new class MediaSourceHandle {};
+ assert.equal(scan().reason,'mse');
+ video.srcObject={};
+ assert.equal(scan().reason,'stream');
+ video.srcObject=null;
+ video.src='https://media.test/item.mp4';
+ Object.defineProperty(video,'mediaKeys',{value:{},configurable:true});
+ assert.equal(scan().reason,'drm');
+ assert.equal(scan().src,'');
+ delete video.mediaKeys;
+ await video.play();
+ assert.equal(scan().src,video.src);
+ assert.equal(video.paused,true);
+});

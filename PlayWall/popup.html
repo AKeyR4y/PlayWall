@@ -12,10 +12,12 @@ button{cursor:pointer;color:inherit;font:inherit;border:1px solid var(--line);ba
 .list-head{display:flex;align-items:center;justify-content:space-between;margin:19px 0 5px}.list-head span:last-child{color:var(--muted-2);font-size:11px}
 ol{padding:0;margin:0 0 16px}li{height:47px;border-bottom:1px solid #ffffff0d;gap:11px}li.empty{height:42px;margin-top:8px;padding:0 10px;border:1px dashed #ffffff1a;border-radius:9px;color:#6f7681}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}li.empty span{color:#6f7681}li button{width:28px;height:28px;padding:0;color:#ff7b93;background:#191a20;border-radius:9px}b{color:#ff536f;font:600 12px/1 Consolas,monospace;min-width:25px}small{display:block;color:#707783;margin-top:12px;font-size:11px}#msg{color:#ff91a4;min-height:21px;margin-top:9px;font-size:12px;line-height:1.5}
 footer{gap:8px;border-top:1px solid #ffffff0d;padding-top:14px}#clear{color:#c1c6cf;background:#121419}#open,#openCurrent{flex:1;font-weight:700}#open{background:#f4f4f6;border-color:#fff;color:#08090b}#open:hover{background:#fff;box-shadow:0 8px 18px #ffffff18}#openCurrent{background:#17191f;color:#f0b8c2;border-color:#8f3047}#openCurrent:disabled{background:#14151a;border-color:#5f2636;color:#6f6268}
+#options{font-size:12px;padding:4px 9px;color:#d1d4db}
+#open:disabled,#openCurrent:disabled{background:#15171c;border-color:var(--line);color:#787d87;box-shadow:none}
 </style></head><body>
-<header><span class="brand-mark">▶</span><h1>PlayWall</h1><span id="count"></span></header>
+<header><span class="brand-mark">▶</span><h1>PlayWall</h1><span id="count"></span><button id="options">设置</button></header>
 <p class="eyebrow">VIDEO WALL</p>
-<p>在一个或多个网站的 3～6 个标签页中播放视频，再逐个加入。加入后原视频会暂停，打开播放页后新增内容会实时同步。</p>
+<p>在视频网页中逐个加入，原视频会暂停。支持跨网站混播，每个浏览器窗口最多 6 个视频。</p>
 <button id="add">＋ 加入当前视频</button>
 <div class="list-head"><span class="eyebrow">PLAYLIST</span><span id="listMeta">已加入 0 个</span></div>
 <ol id="list"></ol>
