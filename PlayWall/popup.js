@@ -57,6 +57,8 @@ async function init(){
  const state=await chrome.storage.session.get(key);
  const ids=new Set((await chrome.tabs.query({currentWindow:true})).map(t=>t.id));
  items=(state[key]||[]).filter(x=>ids.has(x.id));
+ for(const item of items)if(!item.page)try{item.page=(await chrome.tabs.get(item.id)).url||''}catch{}
+ await save();
  draw();
  if(!/^https?:\/\//.test(tab.url||'')){
   $('open').disabled=$('add').disabled=true;message('请先切到视频所在的网页，再点扩展。');return;
@@ -66,7 +68,7 @@ async function init(){
   if(items.some(x=>x.origin!==origin&&x.id!==tab.id))throw Error('请选择同一网站的标签页，或先清空列表。');
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
-  const entry={id:tab.id,origin,title:v.title};
+  const entry={id:tab.id,origin,title:v.title,page:v.page};
   const i=items.findIndex(x=>x.id===tab.id);if(i===-1)items.push(entry);else items[i]=entry;
   await save();
   try{await sendToOpenPlayer(await collectSources())}catch{}
@@ -80,6 +82,7 @@ async function init(){
    if(it.origin!==origin)throw Error('请在已加入的同一网站视频页操作。');
    let value;try{value=await execute(it.id,readVideo,[origin])}catch{}
    if(!value)throw Error('请检查第 '+(i+1)+' 格的页面，关闭已有四宫格后重新加入。');
+   value.tabId=it.id;
    sources.push(value);
   }
   return sources;

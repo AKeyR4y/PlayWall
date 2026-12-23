@@ -249,9 +249,20 @@ globalThis.__quadStart=function(sources){
   v.onerror=()=>{if(!closed&&v===t.v)frameMode(t)};
   fit(t);tip(t,'正在加载视频…',5000);v.src=source.src;
  }
+ async function removeStoredSource(source){
+  if(!extensionPage||!globalThis.chrome?.storage?.session||!source)return;
+  try{
+   const all=await chrome.storage.session.get(null),updates={};
+   for(const [k,value] of Object.entries(all))if(Array.isArray(value)){
+    const next=value.filter(item=>source.tabId?item.id!==source.tabId:(item.page||'')!==source.page);
+    if(next.length!==value.length)updates[k]=next;
+   }
+   if(Object.keys(updates).length)await chrome.storage.session.set(updates);
+  }catch{}
+ }
  function removeTile(t){
   const i=tiles.indexOf(t);if(i<0)return;
-  if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t);clearTimeout(t.timer);t.el.remove();tiles.splice(i,1);
+  if(t.v)t.v.pause();if(!t.frame&&t.v){t.v.removeAttribute('src');t.v.load()}release(t);clearTimeout(t.timer);t.el.remove();tiles.splice(i,1);removeStoredSource(t.source);
   const si=sources.findIndex(s=>s.page===t.source.page);if(si>=0)sources.splice(si,1);
   if(!tiles.length){close();return;}
   arrange();wake();
