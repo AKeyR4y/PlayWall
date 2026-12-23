@@ -10,15 +10,15 @@ p{font-size:13px;color:#b8bec8;margin:0 0 17px;line-height:1.65}
 button{cursor:pointer;color:inherit;font:inherit;border:1px solid var(--line);background:var(--surface-2);padding:8px 12px;border-radius:10px;transition:background .16s,transform .16s,border-color .16s,box-shadow .16s}button:hover{background:#20232a;border-color:#ff426466;transform:translateY(-1px)}button:focus-visible{outline:2px solid #ff6682;outline-offset:2px}button:disabled{cursor:default;background:#24151b;border-color:#ffffff0c;color:#6f6268;opacity:1;transform:none;box-shadow:none}
 #add{width:100%;background:linear-gradient(135deg,var(--accent-strong),#df1c43);border-color:#ff7188;color:#fff;font-weight:700;box-shadow:0 9px 24px #e0193d32;padding-block:10px}#add:hover{background:linear-gradient(135deg,#ff5572,#ef244c)}#add:disabled{background:#421824;border-color:#6b2737;color:#a17b85}
 .list-head{display:flex;align-items:center;justify-content:space-between;margin:19px 0 5px}.list-head span:last-child{color:var(--muted-2);font-size:11px}
-ol{padding:0;margin:0 0 16px}li{height:47px;border-bottom:1px solid #ffffff0d;gap:11px}li.empty{color:#6f7681}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}li.empty span{color:#6f7681}li button{width:28px;height:28px;padding:0;color:#ff7b93;background:#191a20;border-radius:9px}b{color:#ff536f;font:600 12px/1 Consolas,monospace;min-width:25px}small{display:block;color:#707783;margin-top:12px;font-size:11px}#msg{color:#ff91a4;min-height:21px;margin-top:9px;font-size:12px;line-height:1.5}
-footer{gap:8px;border-top:1px solid #ffffff0d;padding-top:14px}#clear{color:#c1c6cf;background:#121419}#open,#openCurrent{flex:1;font-weight:700}#open{background:var(--accent-strong);border-color:#ff7188;color:#fff}#open:hover{background:#ff5572}#openCurrent{background:#17191f;color:#f0b8c2;border-color:#8f3047}#openCurrent:disabled{background:#14151a;border-color:#5f2636;color:#6f6268}
+ol{padding:0;margin:0 0 16px}li{height:47px;border-bottom:1px solid #ffffff0d;gap:11px}li.empty{height:42px;margin-top:8px;padding:0 10px;border:1px dashed #ffffff1a;border-radius:9px;color:#6f7681}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}li.empty span{color:#6f7681}li button{width:28px;height:28px;padding:0;color:#ff7b93;background:#191a20;border-radius:9px}b{color:#ff536f;font:600 12px/1 Consolas,monospace;min-width:25px}small{display:block;color:#707783;margin-top:12px;font-size:11px}#msg{color:#ff91a4;min-height:21px;margin-top:9px;font-size:12px;line-height:1.5}
+footer{gap:8px;border-top:1px solid #ffffff0d;padding-top:14px}#clear{color:#c1c6cf;background:#121419}#open,#openCurrent{flex:1;font-weight:700}#open{background:#f4f4f6;border-color:#fff;color:#08090b}#open:hover{background:#fff;box-shadow:0 8px 18px #ffffff18}#openCurrent{background:#17191f;color:#f0b8c2;border-color:#8f3047}#openCurrent:disabled{background:#14151a;border-color:#5f2636;color:#6f6268}
 </style></head><body>
 <header><span class="brand-mark">▶</span><h1>PlayWall</h1><span id="count"></span></header>
 <p class="eyebrow">VIDEO WALL</p>
 <p>在同一网站的 3～6 个标签页中播放视频，再逐个加入。加入后原视频会暂停，打开播放页后新增内容会实时同步。</p>
 <button id="add">＋ 加入当前视频</button>
-<div class="list-head"><span class="eyebrow">PLAYLIST</span><span>最多 6 个视频</span></div>
+<div class="list-head"><span class="eyebrow">PLAYLIST</span><span id="listMeta">已加入 0 个</span></div>
 <ol id="list"></ol>
-<footer><button id="clear">清空列表</button><button id="open">新页面打开</button><button id="openCurrent">当前页打开</button></footer>
+<footer><button id="clear">清空列表</button><button id="open">打开播放页</button><button id="openCurrent">当前页打开</button></footer>
 <div id="msg" role="status"></div><small>无需共享屏幕。列表只在本次浏览器会话中保留。</small>
 <script src="popup.js"></script></body></html>

@@ -21,15 +21,18 @@ globalThis.__quadStart=function(sources){
  .dock-brand{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#ff5574,#d71940);color:#fff;box-shadow:0 7px 18px #df163f55,0 0 0 4px #ff4d6d12;font-size:17px;flex:0 0 auto}
  .dock-brand::after{content:"";position:absolute;width:8px;height:8px;right:7px;top:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
  .dock-label{font-weight:700;letter-spacing:.045em;color:#fff;padding:0 5px 0 2px;white-space:nowrap}
+ .dock-group{display:flex;align-items:center;gap:5px;position:relative}
+ .dock-group+.dock-group{margin-left:6px;padding-left:11px}
+ .dock-group+.dock-group::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#ffffff14}
  .top button{position:relative;background:#17191e;color:#e8ebf0;border:1px solid #ffffff0d;border-radius:9px;box-shadow:none;padding:6px 9px;font-size:12px;transition:background .16s,transform .16s,border-color .16s}
  .top button:hover{background:#24272f;border-color:#ff4d6d66;transform:translateY(-1px)}
  .top button.primary{background:linear-gradient(135deg,#ff3b5c,#db153b);color:#fff;border-color:#ff7188;font-weight:700;box-shadow:0 7px 18px #e0193d44}
  .top button.primary:hover{background:linear-gradient(135deg,#ff5974,#ed234b)}
- .top button:nth-of-type(2),.top button:nth-of-type(7),.top button:nth-of-type(9){margin-left:7px}
  .top.dock-collapsed{top:50%;right:14px;transform:translateY(-50%);width:48px;height:48px;padding:4px;border-radius:50%;overflow:visible;gap:0}
  .top.dock-collapsed:hover{right:14px;width:max-content;height:auto;border-radius:16px;padding:6px;transform:translateY(-50%)}
  .top.dock-collapsed>*:not(.dock-brand){display:none}
  .top.dock-collapsed:hover>*:not(.dock-brand){display:initial}
+ .top.dock-collapsed:hover .dock-group{display:flex}
  .top.dock-collapsed .dock-brand{width:40px;height:40px;border-radius:50%;font-size:18px;box-shadow:0 8px 24px #e0193d66,0 0 0 4px #ff4d6d18}
  .top.dock-collapsed:hover .dock-brand{width:36px;height:36px;border-radius:11px}
  .meta{left:8px;top:8px;display:flex;align-items:center;gap:3px;background:#0c0e12d9;padding:4px;border:1px solid #ffffff14;border-radius:10px;cursor:move;backdrop-filter:blur(16px)}
@@ -287,22 +290,28 @@ globalThis.__quadStart=function(sources){
   host.remove();delete globalThis.__quadClose;delete globalThis.__quadStart;delete globalThis.__quadSync;
  }
  const all=fn=>tiles.forEach(fn);
- button(top,'自动排布',arrange,'按当前相对位置无叠加排布').className='primary';
- button(top,'全部播放',()=>all(play));
- button(top,'全部暂停',()=>all(pause));
- button(top,'全部 −10 秒',()=>all(t=>skip(t,-10)));
- button(top,'全部 +10 秒',()=>all(t=>skip(t,10)));
- button(top,'全部开声',()=>all(t=>{if(available(t)){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}}));
- const fitBtn=button(top,'完整画面',()=>{
+ const group=cl=>put(top,'div','dock-group '+cl);
+ const layoutGroup=group('layout-group');
+ button(layoutGroup,'自动排布',arrange,'按当前相对位置无叠加排布').className='primary';
+ const playbackGroup=group('playback-group');
+ button(playbackGroup,'全部播放',()=>all(play));
+ button(playbackGroup,'全部暂停',()=>all(pause));
+ const seekGroup=group('seek-group');
+ button(seekGroup,'全部 −10 秒',()=>all(t=>skip(t,-10)));
+ button(seekGroup,'全部 +10 秒',()=>all(t=>skip(t,10)));
+ const viewGroup=group('view-group');
+ button(viewGroup,'全部开声',()=>all(t=>{if(available(t)){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}}));
+ const fitBtn=button(viewGroup,'完整画面',()=>{
   fill=!fill;
   all(t=>{t.fill=fill;fit(t)});
   fitBtn.textContent=fill?'完整画面':'铺满四格';
 });
- const full=button(top,'全屏',async()=>{
+ const full=button(viewGroup,'全屏',async()=>{
   try{if(document.fullscreenElement===host)await document.exitFullscreen();else await host.requestFullscreen({navigationUI:'hide'})}catch{tip(tiles[0],'全屏未成功，可以按 F11')}
  });
- button(top,'重置布局',arrange,'恢复自动布局');
- button(top,'关闭',close);
+ const actionGroup=group('action-group');
+ button(actionGroup,'重置布局',arrange,'恢复自动布局');
+ button(actionGroup,'关闭',close);
  listen(top,'pointerenter',dockWake);listen(top,'pointerdown',dockWake);listen(top,'pointerleave',()=>{clearTimeout(dockTimer);dockTimer=setTimeout(()=>top.classList.add('dock-collapsed'),1500)});
  listen(brand,'click',dockWake);
  document.documentElement.append(host);

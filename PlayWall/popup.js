@@ -4,11 +4,13 @@ let tab,items=[],key,busy=false;
 function message(s){$('msg').textContent=s}
 function draw(){
  $('count').textContent=items.length+' / 6';
+ $('listMeta').textContent='已加入 '+items.length+' 个';
  $('list').replaceChildren();
- for(let i=0;i<6;i++){
+ const visible=Math.max(1,Math.min(6,items.length+1));
+ for(let i=0;i<visible;i++){
   const it=items[i],li=document.createElement('li'),n=document.createElement('b'),name=document.createElement('span');
   li.className=it?'filled':'empty';
-  n.textContent='0'+(i+1);name.textContent=it?it.title:'等待加入';name.title=name.textContent;
+  n.textContent='0'+(i+1);name.textContent=it?it.title:'添加第 '+(i+1)+' 个视频';name.title=name.textContent;
   li.append(n,name);
   if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.setAttribute('aria-label','移除 '+it.title);b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save()});li.append(b)}
   $('list').append(li);
