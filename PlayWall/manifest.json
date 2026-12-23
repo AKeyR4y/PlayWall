@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "PlayWall",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "minimum_chrome_version": "116",
-  "description": "黑红风格的自由视频画布，支持悬浮播放器球、独立控制、拖动缩放与全屏播放。",
+  "description": "Raycast 风格的自由视频画布，支持悬浮播放器球、独立控制、拖动缩放与全屏播放。",
   "permissions": [
     "activeTab",
     "scripting",
@@ -11,6 +11,18 @@
   ],
   "action": {
     "default_title": "PlayWall",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
   }
 }

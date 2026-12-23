@@ -7,9 +7,10 @@ function draw(){
  $('list').replaceChildren();
  for(let i=0;i<6;i++){
   const it=items[i],li=document.createElement('li'),n=document.createElement('b'),name=document.createElement('span');
+  li.className=it?'filled':'empty';
   n.textContent='0'+(i+1);name.textContent=it?it.title:'等待加入';name.title=name.textContent;
   li.append(n,name);
-  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save()});li.append(b)}
+  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.setAttribute('aria-label','移除 '+it.title);b.disabled=busy;b.onclick=()=>run(async()=>{items.splice(i,1);await save()});li.append(b)}
   $('list').append(li);
  }
  const present=items.some(x=>x.id===tab.id);

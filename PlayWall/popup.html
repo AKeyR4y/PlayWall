@@ -1,18 +1,23 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>PlayWall</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--red:#f12649;--red-bright:#ff4264;--ink:#08080b;--panel:#141216;--muted:#a99aa0}
-body{background:radial-gradient(circle at 100% 0,#2a1019 0,#111014 38%,#08080b 75%);color:#fff;font:14px/1.6 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;margin:0;width:380px;padding:20px}
-header,footer,li{display:flex;align-items:center;gap:10px}header{padding-bottom:4px}h1{font-size:20px;letter-spacing:.06em;margin:0 auto 0 0}#count{color:#ff778e;font:600 13px Consolas,monospace}
-p{font-size:13px;color:#c1b4ba;margin:10px 0 16px}
-button{cursor:pointer;color:inherit;font:inherit;border:1px solid #ffffff12;background:#251d23;padding:8px 13px;border-radius:10px;transition:background .16s,transform .16s,border-color .16s}button:hover{background:#42202b;border-color:#ff426466;transform:translateY(-1px)}button:disabled{cursor:default;opacity:.45;transform:none}
-#add{width:100%;background:linear-gradient(135deg,#ff3c5d,#d61239);border-color:#ff7388;color:#fff;font-weight:700;box-shadow:0 8px 22px #e0193d40}#add:hover{background:linear-gradient(135deg,#ff5572,#ef244c)}
-ol{padding:0;margin:14px 0}li{height:42px;border-bottom:1px solid #ffffff10}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}li button{padding:1px 9px;color:#ff9bad}b{color:#ff536f;font:600 13px Consolas,monospace}small{display:block;color:#8e7d84;margin-top:12px}#msg{color:#ffb4bf;margin-top:8px}
-#clear{color:#d3c7cb;background:#19161a}#open,#openCurrent{flex:1;background:#f12649;border-color:#ff5872;color:#fff;font-weight:700}#openCurrent{background:#251d23;color:#ffdce2}
+:root{color-scheme:dark;--bg:#08090b;--surface:#101216;--surface-2:#15171c;--line:#ffffff12;--text:#f5f7fa;--muted:#9399a4;--muted-2:#69707d;--accent:#ff4d6d;--accent-strong:#ff3158;--accent-soft:#361521}
+body{background:radial-gradient(620px 360px at 100% -12%,#32121d 0,#171017 35%,transparent 72%),var(--bg);color:var(--text);font:14px/1.5 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;margin:0;width:380px;padding:18px 18px 16px}
+header,footer,li{display:flex;align-items:center;gap:10px}header{padding-bottom:12px}h1{font-size:21px;letter-spacing:-.03em;margin:0 auto 0 0;font-weight:700}#count{color:#ff6b87;font:600 13px/1 Consolas,monospace;letter-spacing:.04em}
+.brand-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:linear-gradient(145deg,#ff5b78,#d71940);box-shadow:0 6px 16px #e0193d45;color:#fff;font-size:12px;font-weight:700}
+.eyebrow{color:var(--muted-2);font:600 10px/1 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0 0 7px}
+p{font-size:13px;color:#b8bec8;margin:0 0 17px;line-height:1.65}
+button{cursor:pointer;color:inherit;font:inherit;border:1px solid var(--line);background:var(--surface-2);padding:8px 12px;border-radius:10px;transition:background .16s,transform .16s,border-color .16s,box-shadow .16s}button:hover{background:#20232a;border-color:#ff426466;transform:translateY(-1px)}button:focus-visible{outline:2px solid #ff6682;outline-offset:2px}button:disabled{cursor:default;background:#24151b;border-color:#ffffff0c;color:#6f6268;opacity:1;transform:none;box-shadow:none}
+#add{width:100%;background:linear-gradient(135deg,var(--accent-strong),#df1c43);border-color:#ff7188;color:#fff;font-weight:700;box-shadow:0 9px 24px #e0193d32;padding-block:10px}#add:hover{background:linear-gradient(135deg,#ff5572,#ef244c)}#add:disabled{background:#421824;border-color:#6b2737;color:#a17b85}
+.list-head{display:flex;align-items:center;justify-content:space-between;margin:19px 0 5px}.list-head span:last-child{color:var(--muted-2);font-size:11px}
+ol{padding:0;margin:0 0 16px}li{height:47px;border-bottom:1px solid #ffffff0d;gap:11px}li.empty{color:#6f7681}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}li.empty span{color:#6f7681}li button{width:28px;height:28px;padding:0;color:#ff7b93;background:#191a20;border-radius:9px}b{color:#ff536f;font:600 12px/1 Consolas,monospace;min-width:25px}small{display:block;color:#707783;margin-top:12px;font-size:11px}#msg{color:#ff91a4;min-height:21px;margin-top:9px;font-size:12px;line-height:1.5}
+footer{gap:8px;border-top:1px solid #ffffff0d;padding-top:14px}#clear{color:#c1c6cf;background:#121419}#open,#openCurrent{flex:1;font-weight:700}#open{background:var(--accent-strong);border-color:#ff7188;color:#fff}#open:hover{background:#ff5572}#openCurrent{background:#17191f;color:#f0b8c2;border-color:#8f3047}#openCurrent:disabled{background:#14151a;border-color:#5f2636;color:#6f6268}
 </style></head><body>
-<header><h1>PlayWall</h1><span id="count"></span></header>
-<p>在同一网站的 3～6 个标签页中各播放几秒，再分别加入。加入后原视频会暂停。默认在新的 PlayWall 页面展开，之后新增视频会实时同步到已打开的播放页面。</p>
+<header><span class="brand-mark">▶</span><h1>PlayWall</h1><span id="count"></span></header>
+<p class="eyebrow">VIDEO WALL</p>
+<p>在同一网站的 3～6 个标签页中播放视频，再逐个加入。加入后原视频会暂停，打开播放页后新增内容会实时同步。</p>
 <button id="add">＋ 加入当前视频</button>
+<div class="list-head"><span class="eyebrow">PLAYLIST</span><span>最多 6 个视频</span></div>
 <ol id="list"></ol>
 <footer><button id="clear">清空列表</button><button id="open">新页面打开</button><button id="openCurrent">当前页打开</button></footer>
 <div id="msg" role="status"></div><small>无需共享屏幕。列表只在本次浏览器会话中保留。</small>
