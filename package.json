@@ -1,0 +1,12 @@
+{
+  "name": "playwall",
+  "version": "4.0.1",
+  "private": true,
+  "description": "PlayWall Chrome extension tests",
+  "scripts": {
+    "test": "node --test tests/playwall.test.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
