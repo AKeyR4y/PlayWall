@@ -1,26 +1,51 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>PlayWall</title>
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><title>PlayWall</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#08090b;--surface:#101216;--surface-2:#15171c;--line:#ffffff12;--text:#f5f7fa;--muted:#9399a4;--muted-2:#69707d;--accent:#ff4d6d;--accent-strong:#ff3158;--accent-soft:#361521}
-body{background:radial-gradient(620px 360px at 100% -12%,#32121d 0,#171017 35%,transparent 72%),var(--bg);color:var(--text);font:14px/1.5 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;margin:0;width:380px;padding:18px 18px 16px}
-header,footer,li{display:flex;align-items:center;gap:10px}header{padding-bottom:12px}h1{font-size:21px;letter-spacing:-.03em;margin:0 auto 0 0;font-weight:700}#count{color:#ff6b87;font:600 13px/1 Consolas,monospace;letter-spacing:.04em}
-.brand-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:linear-gradient(145deg,#ff5b78,#d71940);box-shadow:0 6px 16px #e0193d45;color:#fff;font-size:12px;font-weight:700}
-.eyebrow{color:var(--muted-2);font:600 10px/1 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0 0 7px}
-p{font-size:13px;color:#b8bec8;margin:0 0 17px;line-height:1.65}
-button{cursor:pointer;color:inherit;font:inherit;border:1px solid var(--line);background:var(--surface-2);padding:8px 12px;border-radius:10px;transition:background .16s,transform .16s,border-color .16s,box-shadow .16s}button:hover{background:#20232a;border-color:#ff426466;transform:translateY(-1px)}button:focus-visible{outline:2px solid #ff6682;outline-offset:2px}button:disabled{cursor:default;background:#24151b;border-color:#ffffff0c;color:#6f6268;opacity:1;transform:none;box-shadow:none}
-#add{width:100%;background:linear-gradient(135deg,var(--accent-strong),#df1c43);border-color:#ff7188;color:#fff;font-weight:700;box-shadow:0 9px 24px #e0193d32;padding-block:10px}#add:hover{background:linear-gradient(135deg,#ff5572,#ef244c)}#add:disabled{background:#421824;border-color:#6b2737;color:#a17b85}
-.list-head{display:flex;align-items:center;justify-content:space-between;margin:19px 0 5px}.list-head span:last-child{color:var(--muted-2);font-size:11px}
-ol{padding:0;margin:0 0 16px}li{height:47px;border-bottom:1px solid #ffffff0d;gap:11px}li.empty{height:42px;margin-top:8px;padding:0 10px;border:1px dashed #ffffff1a;border-radius:9px;color:#6f7681}li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}li.empty span{color:#6f7681}li button{width:28px;height:28px;padding:0;color:#ff7b93;background:#191a20;border-radius:9px}b{color:#ff536f;font:600 12px/1 Consolas,monospace;min-width:25px}small{display:block;color:#707783;margin-top:12px;font-size:11px}#msg{color:#ff91a4;min-height:21px;margin-top:9px;font-size:12px;line-height:1.5}
-footer{gap:8px;border-top:1px solid #ffffff0d;padding-top:14px}#clear{color:#c1c6cf;background:#121419}#open,#openCurrent{flex:1;font-weight:700}#open{background:#f4f4f6;border-color:#fff;color:#08090b}#open:hover{background:#fff;box-shadow:0 8px 18px #ffffff18}#openCurrent{background:#17191f;color:#f0b8c2;border-color:#8f3047}#openCurrent:disabled{background:#14151a;border-color:#5f2636;color:#6f6268}
-#options{font-size:12px;padding:4px 9px;color:#d1d4db}
-#open:disabled,#openCurrent:disabled{background:#15171c;border-color:var(--line);color:#787d87;box-shadow:none}
+body{width:384px;padding:16px 16px 12px;animation:appear .18s var(--ease)}
+header,.heading,footer,li,#add{display:flex;align-items:center}
+header{justify-content:space-between;margin-bottom:16px}
+#options{padding:0;width:34px}
+#add{width:100%;text-align:left;padding:12px;gap:12px;min-height:62px;justify-content:flex-start;border-radius:12px;background:linear-gradient(108deg,#ff455416,transparent 74%),var(--surface);border-color:#ff707528}
+#add:enabled:hover{border-color:#ff637666;background-color:var(--raised)}
+#add:disabled{background:var(--surface);border-color:var(--line)}
+#add:disabled .badge{background:var(--raised);color:var(--muted)}
+.badge{border-radius:10px;width:35px;height:35px;display:grid;place-items:center;background:#ff485b;color:white;flex:none}
+#add>span:nth-child(2),.info{min-width:0;flex:1}
+#add strong{font-size:14px;font-weight:600}
+#add small,li small,li .title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#add kbd{font:12px/20px "Segoe UI",sans-serif;border:1px solid #ffffff20;padding:0 5px;border-radius:5px;color:#c6c7ce}
+.heading{gap:8px;margin:13px 0 4px;font-size:12px;color:var(--body)}
+#count{font:12px Consolas,monospace;color:var(--muted)}
+#clear{margin-left:auto;font-size:12px;min-height:26px;padding:0 5px;gap:4px}
+#clear svg{width:14px}
+#clear:hover,li button:hover{color:var(--accent);background:var(--soft)}
+ol{list-style:none;padding:0;max-height:324px;overflow-y:auto;scrollbar-width:thin}
+li{height:49px;gap:10px;border-radius:9px;padding:0 5px 0 8px}
+li:hover,li:focus-within{background:var(--raised)}
+li b{display:grid;place-items:center;font:12px Consolas,monospace;color:#bcc1cc;background:#1c1e24;border-radius:7px;width:28px;height:28px}
+li.current b{background:var(--soft);color:#ff828c}
+li .title{font-size:13px;font-weight:500}
+li small{font-size:11.5px;margin-top:1px}
+li button.plain{min-height:28px;width:28px;padding:0}
+li svg{width:15px}
+#empty{text-align:center;padding:24px 8px 26px;background:var(--surface);border:1px dashed #30323a;border-radius:12px}
+#empty svg{width:28px;height:28px;margin:0 auto 8px;color:#acafbb}
+#empty p{font-size:12px;margin-top:4px}
+footer{border-top:1px solid var(--line);margin:12px -16px 0;padding:12px 16px 0;gap:8px}
+footer button{height:38px}#open{flex:1}
+#msg{font-size:12px;line-height:18px;margin-top:9px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
+#msg.error{color:#ff8992}
+#msg.done{color:var(--ok)}
+.enter{animation:appear .18s var(--ease)}
 </style></head><body>
-<header><span class="brand-mark">▶</span><h1>PlayWall</h1><span id="count"></span><button id="options">设置</button></header>
-<p class="eyebrow">VIDEO WALL</p>
-<p>在视频网页中逐个加入，原视频会暂停。支持跨网站混播，每个浏览器窗口最多 6 个视频。</p>
-<button id="add">＋ 加入当前视频</button>
-<div class="list-head"><span class="eyebrow">PLAYLIST</span><span id="listMeta">已加入 0 个</span></div>
-<ol id="list"></ol>
-<footer><button id="clear">清空列表</button><button id="open">打开播放页</button><button id="openCurrent">当前页打开</button></footer>
-<div id="msg" role="status"></div><small>无需共享屏幕。列表只在本次浏览器会话中保留。</small>
-<script src="popup.js"></script></body></html>
+<header><div class="brand"><img src="mark.svg" alt="">PlayWall</div>
+<button class="plain" id="options" data-icon="settings" title="播放设置" aria-label="播放设置"></button></header>
+<button id="add" disabled aria-keyshortcuts="Alt+A"><span class="badge" id="symbol"></span><span><strong id="addLabel">加入当前视频</strong><small id="origin">正在读取当前标签页…</small></span><kbd>Alt A</kbd></button>
+<div class="heading">播放列表 <span id="count"></span><button id="clear" class="plain" data-icon="trash" disabled>清空</button></div>
+<ol id="list" aria-label="播放列表"></ol>
+<div id="empty" hidden data-icon="list">还没有加入视频<p>在网页上播放几秒，再点击「加入当前视频」。</p></div>
+<footer><button class="main" id="open" data-icon="play" disabled>打开播放页</button><button id="openCurrent" data-icon="external" disabled>当前页打开</button></footer>
+<div id="msg" role="status"></div>
+<script src="ui.js"></script><script src="popup.js"></script></body></html>

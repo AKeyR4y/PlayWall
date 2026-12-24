@@ -1,5 +1,7 @@
 'use strict';
 (async()=>{
+ PlayWallUI.decorate(document);
+ document.getElementById('settings').onclick=()=>chrome.runtime.openOptionsPage();
  const {windowId}=await chrome.tabs.getCurrent();
  const key='playlist:'+windowId, playbackKey='playback:'+windowId;
  const settings=(await chrome.storage.local.get('playwallSettings')).playwallSettings||{};
@@ -9,11 +11,8 @@
    globalThis.__quadSync(items);
    return;
   }
-  if(!items.length){
-   document.body.textContent='暂无视频。在同一浏览器窗口打开视频网页，点击 PlayWall 加入。';
-   return;
-  }
-  document.body.textContent='';
+  document.body.hidden=!!items.length;
+  if(!items.length)return;
   if(!globalThis.__quadStart(items,{...options,saved}))throw Error('无法创建播放画布');
  }
  let updated=false;
@@ -26,5 +25,7 @@
  if(!updated)show(state[key]||[],state[playbackKey]);
 })().catch(error=>{
  console.error(error);
- document.body.textContent='PlayWall 页面加载失败，请刷新或重新打开。';
+ document.body.hidden=false;
+ document.querySelector('h1').textContent='加载失败';
+ document.querySelector('p').textContent='请刷新或重新打开播放页。';
 });

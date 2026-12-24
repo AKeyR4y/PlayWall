@@ -29,6 +29,10 @@ async function update({windowId,action,tabId,source}){
  return items;
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ if(message?.type==='open-settings'&&sender.id===chrome.runtime.id){
+  chrome.runtime.openOptionsPage().then(()=>reply(true),()=>reply(false));
+  return true;
+ }
  if(message?.type!=='playlist'||sender.id!==chrome.runtime.id)return;
  enqueue(()=>update(message)).then(items=>reply({items}),error=>reply({error:error.message}));
  return true;

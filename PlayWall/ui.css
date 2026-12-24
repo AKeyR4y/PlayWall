@@ -1,0 +1,30 @@
+:root{
+ color-scheme:dark;--canvas:#090a0d;--surface:#111216;--raised:#191b20;--hover:#23262d;
+ --line:#27292f;--ink:#f6f6f8;--body:#d1d3da;--muted:#989ca8;--accent:#ff5967;
+ --soft:#ff536518;--ok:#60d6aa;--ease:cubic-bezier(.2,.75,.25,1);
+ font:14px/1.55 Inter,"Segoe UI","MiSans","Microsoft YaHei UI",sans-serif;
+ background:var(--canvas);color:var(--ink);
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,ol{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{background:var(--raised);border:1px solid #ffffff14;border-radius:8px;cursor:pointer;min-height:34px;padding:0 12px;transition:background .16s,border-color .16s,transform .16s var(--ease),color .16s}
+button,.brand,.flex{display:flex;align-items:center;gap:8px}
+button{justify-content:center;white-space:nowrap;font-weight:500;font-size:13px}
+button:hover:enabled,select:hover{background:var(--hover);border-color:#ffffff29}
+button:active:enabled{transform:scale(.97)}
+button.plain{background:none;color:var(--muted);border-color:transparent;padding:0 8px}
+button.plain:hover:enabled{color:white;border-color:transparent}
+button.main{background:#f5f5f7;color:#111216;font-weight:600}
+button.main:hover:enabled{background:#e0e2e8}
+button:disabled{cursor:default;color:#828590;background:#181a1e;border-color:transparent}
+button.plain:disabled{background:none;color:#676b76}
+:focus-visible{outline:2px solid #ff7b83;outline-offset:2px}
+svg,img{flex:none;display:block;pointer-events:none}
+.brand{font:650 18px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:-.6px;gap:9px}
+.brand img{width:29px;height:29px}
+[hidden]{display:none!important}
+.muted,p,small{color:var(--muted)}
+small{font-size:12px}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

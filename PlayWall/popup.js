@@ -1,28 +1,57 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let tab,items=[],key,busy=false;
-function message(s){$('msg').textContent=s}
+const {icon,decorate}=PlayWallUI;
+decorate(document);
+let messageTimer;
+function message(text,style='error'){
+ clearTimeout(messageTimer);messageTimer=null;
+ $('msg').textContent=text;
+ $('msg').className=text?style:'';
+ if(text)messageTimer=setTimeout(()=>message(''),4500);
+ else $('msg').textContent=$('msg').dataset.hint||'';
+}
 function draw(){
+ const present=items.some(x=>x.tabId===tab.id),full=items.length>=6&&!present;
+ const origin=canAdd?new URL(tab.url):null;
+ const same=canAdd&&items.every(s=>s.origin===origin.origin);
  $('count').textContent=items.length+' / 6';
- $('listMeta').textContent='已加入 '+items.length+' 个';
+ $('empty').hidden=!!items.length;
+ const previous=new Set([...$('list').children].map(li=>li.dataset.token));
+ const focused=document.activeElement.closest('li')?.dataset.token;
  $('list').replaceChildren();
- const visible=Math.max(1,Math.min(6,items.length+1));
- for(let i=0;i<visible;i++){
-  const it=items[i],li=document.createElement('li'),n=document.createElement('b'),name=document.createElement('span');
-  li.className=it?'filled':'empty';
-  n.textContent='0'+(i+1);name.textContent=it?it.title:'添加第 '+(i+1)+' 个视频';name.title=name.textContent;
-  li.append(n,name);
-  if(it){const b=document.createElement('button');b.textContent='×';b.title='移除';b.setAttribute('aria-label','移除 '+it.title);b.disabled=busy;b.onclick=()=>run(async()=>{await change('remove',{tabId:it.tabId})});li.append(b)}
-  $('list').append(li);
+ for(const [i,it] of items.entries()){
+  const li=document.createElement('li'),n=document.createElement('b'),info=document.createElement('div');
+  const title=document.createElement('span'),meta=document.createElement('small');
+  li.dataset.token=it.token;
+  if(it.tabId===tab.id)li.classList.add('current');
+  if(!previous.has(it.token))li.classList.add('enter');
+  n.textContent='0'+(i+1);
+  info.className='info';title.className='title';
+  title.textContent=title.title=it.title||new URL(it.page).hostname;
+  meta.textContent=[it.tabId===tab.id?'当前页':'',new URL(it.page).hostname,it.src?'直连':'原网页模式'].filter(Boolean).join(' · ');
+  info.append(title,meta);
+  const b=document.createElement('button');
+  b.className='plain';b.append(icon('close'));b.title='移除';
+  b.setAttribute('aria-label','移除 '+title.textContent);b.disabled=busy;
+  b.onclick=()=>run(async()=>{
+   await change('remove',{tabId:it.tabId});
+   return ()=>($('list').children[Math.min(i,items.length-1)]?.querySelector('button')||$('add')).focus();
+  });
+  li.append(n,info,b);$('list').append(li);
+  if(focused===it.token&&!busy)b.focus();
  }
- const present=items.some(x=>x.tabId===tab.id);
- $('add').textContent=present?'已加入 · 更新当前视频':'＋ 加入当前视频';
- $('add').disabled=!canAdd||busy||(!present&&items.length===6);
+ $('symbol').replaceChildren(icon(present?'reset':full?'check':'plus'));
+ $('addLabel').textContent=present?'更新当前视频':full?'播放列表已满':'加入当前视频';
+ $('origin').textContent=full?'移除一项后可继续添加':origin?origin.hostname+' · 加入后原视频会暂停':'请先切到视频网页';
+ $('add').disabled=!canAdd||busy||full;
+ $('add').querySelector('kbd').hidden=$('add').disabled;
  $('clear').disabled=busy||!items.length;
  $('open').disabled=busy||!items.length;
- const same=canAdd&&items.every(s=>s.origin===new URL(tab.url).origin);
  $('openCurrent').disabled=busy||!present||!same;
- $('openCurrent').title=same?'在当前视频网页显示画布':'跨网站混播请使用“打开播放页”';
+ $('openCurrent').title=!present?'请先加入当前网页的视频':same?'在当前网页显示画布':'当前页打开仅支持同源视频';
+ $('msg').dataset.hint=items.length&&!same?'独立播放页支持跨网站混播。':'每个窗口最多 6 个视频，列表仅在本次会话保留。';
+ if(!messageTimer)message('');
 }
 let canAdd=false;
 async function change(action,fields={}){
@@ -33,7 +62,8 @@ async function change(action,fields={}){
 async function run(fn){
  if(busy)return;
  busy=true;message('');draw();
- try{await fn()}catch(e){message(e.message||'操作失败，请重试。')}finally{busy=false;draw()}
+ let after;
+ try{after=await fn()}catch(e){message(e.message||'操作失败，请重试。')}finally{busy=false;draw();if(typeof after==='function')after()}
 }
 async function execute(id,func,args=[]){
  try{return (await chrome.scripting.executeScript({target:{tabId:id},func,args}))[0].result}
@@ -71,13 +101,15 @@ async function init(){
  });
  items=(await chrome.storage.session.get(key))[key]||[];
  draw();
- if(!canAdd)message('切到视频网页即可加入新视频。');
+ document.addEventListener('keydown',e=>{
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyA'&&!e.repeat){e.preventDefault();$('add').click()}
+ });
  $('add').onclick=()=>run(async()=>{
   const origin=new URL(tab.url).origin;
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
   await change('add',{source:{...v,origin,tabId:tab.id}});
-  message(v.src?'已加入，播放页会同步更新。':'已加入，将尝试原网页模式。请在播放页点“状态”查看原因。');
+  message(v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
  });
  $('clear').onclick=()=>run(()=>change('clear'));
  $('open').onclick=()=>run(async()=>{
@@ -91,7 +123,7 @@ async function init(){
   if(items.some(s=>s.origin!==new URL(tab.url).origin))throw Error('混合网站视频请使用“打开播放页”。');
   if(await execute(tab.id,()=>!!globalThis.__quadClose))throw Error('请先关闭现有画布。');
   const settings=(await chrome.storage.local.get('playwallSettings')).playwallSettings||{};
-  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['wall.js']});
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['ui.js','wall.js']});
   const ok=await execute(tab.id,(data,prefs)=>globalThis.__quadStart(data,{settings:prefs}),[items,settings]);
   if(!ok)throw Error('无法打开自由画布，请刷新视频页后重试。');
   window.close();

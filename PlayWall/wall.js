@@ -11,81 +11,122 @@ globalThis.__quadStart=function(sources,options={}){
  force(host,{all:'initial',display:'block',position:'fixed',inset:'0',margin:'0',padding:'0',border:'none',width:'100vw',height:'100vh','z-index':'2147483647',background:'#000','color-scheme':'dark'});
  put(root,'style','',`
  *{box-sizing:border-box}
- :host{font-family:"MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
- .wall{position:absolute;inset:0;z-index:2147483647;background:#08090b;overflow:clip;font:14px/1.45 "MiSans-Medium","MiSans Medium","MiSans","Microsoft YaHei UI",sans-serif;color:#f5f7fa;direction:ltr;text-align:left;isolation:isolate}
- section{position:absolute;overflow:hidden;isolation:isolate;background:#08090b;border:1px solid #ffffff10;box-shadow:0 8px 24px #000b;touch-action:none}
- section:hover{border-color:#ff4d6d66;box-shadow:0 12px 32px #000d,0 0 0 1px #ff4d6d24}
+ .wall{position:absolute;inset:0;background:#07080a;overflow:clip;font:13px/1.45 Inter,"Segoe UI","MiSans","Microsoft YaHei UI",sans-serif;color:#f7f7f9;direction:ltr;text-align:left;isolation:isolate;--line:#ffffff1c;--red:#ff5967;--glass:#111216f5;--ease:cubic-bezier(.2,.76,.24,1)}
+ section{position:absolute;overflow:hidden;isolation:isolate;background:#090a0d;border:1px solid #ffffff10;touch-action:none;container-type:inline-size;transition:border-color .16s}
+ section:hover{border-color:#ffffff38}
  .media,video,iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0}
- .top,.tools,.meta,.notice,.resize{position:absolute;z-index:3}
- .top{z-index:2147483646;display:flex;align-items:center;gap:5px;background:#0c0e12f2;border:1px solid #ffffff1c;box-shadow:0 12px 40px #0009;padding:6px;border-radius:15px;backdrop-filter:blur(24px) saturate(140%);max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;flex-wrap:wrap;justify-content:center;width:max-content;transition:opacity .16s ease,visibility .16s}
- .top.dock-collapsed{opacity:0;visibility:hidden;pointer-events:none}
- .top.side{width:248px}
- .top.side .dock-group{margin:0;padding:0;justify-content:center;width:100%}
- .top.side .dock-group::before{display:none}
- .top::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff08,transparent 42%)}
- .wall .dock-brand{position:absolute;z-index:2147483647;display:grid;place-items:center;width:44px;height:44px;border:3px solid #16161b;padding:0 0 0 2px;border-radius:50%;background:linear-gradient(145deg,#ff5574,#d71940);color:white;box-shadow:0 4px 14px #0008,0 0 0 1px #ffffff35;font-size:16px;transform:none}
- .wall .dock-brand:hover{box-shadow:0 4px 20px #df163f66,0 0 0 1px #ff7894}
+ button{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;flex:none;background:transparent;border:none;border-radius:8px;padding:0 9px;height:32px;font:inherit;color:#e9e9ee;cursor:pointer;white-space:nowrap;transition:background .16s,color .16s,transform .16s var(--ease)}
+ button:hover,button[aria-expanded=true]{background:#ffffff13;color:white}
+ button:active{transform:scale(.93)}
+ button:disabled{opacity:.45;cursor:default}
+ :focus-visible{outline:2px solid #ff8992;outline-offset:1px}
+ .glyph{padding:0;width:32px}
+ svg{flex:none;pointer-events:none;display:block}
+ .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .off{display:none!important}
+ .top,.tools,.meta,.notice,.resize,.panel,.hint{position:absolute;z-index:3}
+ .top,.panel,.meta,.hint,.notice{background:var(--glass);border:1px solid var(--line);box-shadow:0 6px 24px #0006,inset 0 1px #ffffff07;backdrop-filter:blur(18px);cursor:default}
+ .top{z-index:2147483645;display:flex;align-items:center;gap:5px;padding:6px;border-radius:15px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;flex-wrap:wrap;justify-content:center;width:max-content;transition:opacity .18s,transform .2s var(--ease),visibility .18s}
+ .top.dock-collapsed{opacity:0;visibility:hidden;pointer-events:none;transform:translate(var(--enter-x),var(--enter-y)) scale(.97)}
+ .dock-label{display:grid;place-items:center;width:16px;height:32px;border-radius:5px;color:#8f929d}
+ .dock-label::before{content:"";width:12px;height:18px;background:radial-gradient(circle,currentColor 1.15px,transparent 1.45px) center/6px 6px}
+ .wall .dock-brand{position:absolute;z-index:2147483646;display:grid;place-items:center;width:44px;height:44px;border:3px solid #16161b;padding:0 0 0 2px;border-radius:50%;background:linear-gradient(145deg,#ff7767,#e62247);color:white;box-shadow:0 4px 14px #0008,0 0 0 1px #ffffff35;transform:none}
+ .wall .dock-brand:hover{box-shadow:0 4px 20px #df163f55,0 0 0 1px #ff7894}
  .wall .dock-brand,.dock-brand .mark{transition:transform .18s ease-out,box-shadow .18s}
  .dock-brand .mark{pointer-events:none;line-height:1}
  .wall .dock-brand[aria-expanded="false"]{transform:translate(var(--tuck-x),var(--tuck-y));box-shadow:0 2px 8px #0007}
  .dock-brand[aria-expanded="false"] .mark{transform:translate(calc(var(--tuck-x) * -.34),calc(var(--tuck-y) * -.34)) scale(.72)}
- /* Keep the pointer over the control as the ball slides away from the edge. */
  .dock-brand[aria-expanded="true"]:not(.moving)::after{content:"";position:absolute;inset:-3px;transform:translate(calc(var(--tuck-x) * .45),calc(var(--tuck-y) * .45))}
  .wall .dock-brand.moving,.dock-brand.moving .mark{transition:none}
- @media(prefers-reduced-motion:reduce){.wall .dock-brand,.dock-brand .mark,.wall .top{transition:none}}
- .dock-label{position:relative;display:flex;gap:7px;align-items:center;min-height:30px;padding:0 6px;font:600 11px/1.3 "MiSans",sans-serif;letter-spacing:.07em;color:#d1d4dc}
- .dock-label::before{content:"";width:10px;height:16px;background:radial-gradient(circle,#adb2be 1.2px,transparent 1.5px) center/5px 5px}
  .wall .dock-brand,.dock-label{cursor:grab;touch-action:none;user-select:none}
  .wall .moving,.wall .moving .dock-label{cursor:grabbing}
  .wall .moving{box-shadow:0 0 0 2px #ff4d6d80,0 8px 26px #0009}
  .dock-guide{position:absolute;z-index:2147483647;pointer-events:none;background:#ff5b78;border-radius:3px;box-shadow:0 0 10px #ff3158aa}
- .dock-label:hover{color:#fff;background:#ffffff0d;border-radius:7px}
- .dock-group{display:flex;align-items:center;gap:5px;position:relative;flex-wrap:wrap;justify-content:center}
- .dock-group+.dock-group{margin-left:6px;padding-left:11px}
- .dock-group+.dock-group::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#ffffff14}
- .top button{position:relative;background:#17191e;color:#e8ebf0;border:1px solid #ffffff0d;border-radius:9px;box-shadow:none;padding:6px 9px;font-size:12px;transition:background .16s,transform .16s,border-color .16s}
- .top button:hover{background:#24272f;border-color:#ff4d6d66;transform:translateY(-1px)}
- .top button.primary{background:linear-gradient(135deg,#ff3b5c,#db153b);color:#fff;border-color:#ff7188;font-weight:700;box-shadow:0 7px 18px #e0193d44}
- .top button.primary:hover{background:linear-gradient(135deg,#ff5974,#ed234b)}
- .meta{left:8px;top:8px;display:flex;align-items:center;gap:3px;background:#0c0e12d9;padding:4px;border:1px solid #ffffff14;border-radius:10px;cursor:move;backdrop-filter:blur(16px)}
- .meta button{cursor:pointer}
- .resize{right:0;bottom:0;width:19px;height:19px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 38%,#ff4d6d 40%,#ff4d6d 52%,transparent 54%,transparent 65%,#ff4d6d 67%,#ff4d6d 79%,transparent 81%);opacity:.22}
- section:hover .resize{opacity:.95}
- .num{font:bold 12px monospace;color:#ff5c78;padding:0 6px}
- .source-title{min-width:0;max-width:clamp(80px,20vw,240px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3f5f8;font-size:12px}
- .tools{bottom:0;left:0;right:0;flex-direction:column;align-items:stretch;background:linear-gradient(transparent,#000d 35%,#000 100%);padding:32px 14px 12px}
- .line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
- button{border:0;background:#251e22;font:inherit;color:inherit;border-radius:8px;cursor:pointer;white-space:nowrap;padding:6px 10px;outline-offset:2px;transition:background .16s,transform .16s}
- button:hover{background:#48202b;transform:translateY(-1px)}button:focus-visible{outline:2px solid #ff405d}
- .primary{background:#e31a40;color:#fff;font-weight:700}.primary:hover{background:#ff3157}
- input{margin:0;cursor:pointer;height:18px;accent-color:#f12649;width:100%}
+ .dock-label:hover{color:#fff;background:#ffffff0d}
+ .dock-group{display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:center}
+ .dock-group+.dock-group{padding-left:6px;border-left:1px solid var(--line)}
+ .top.side{flex-direction:column;flex-wrap:nowrap;width:54px}
+ .side .dock-label{height:16px;flex:none;transform:rotate(90deg)}
+ .side .dock-group{flex-direction:column;flex:none}
+ .side .dock-group+.dock-group{padding:5px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .side .choice,.compact .choice{width:32px;padding:0}
+ :is(.side,.compact) .choice :is(span,svg:last-child){display:none}
+ .choice{font-size:12px;color:#dadce3;padding:0 6px;gap:5px}
+ .choice svg:last-child{width:13px;color:#a6a8b2}
+ .primary{background:#f5f5f8;color:#121318;border-radius:50%}
+ .primary:hover{background:#dfe1e8;color:#111216}
+ .top .primary{background:#ff475b;color:#fff;width:34px;height:34px}
+ .top .primary:hover{background:#ff6272}
+ .danger:hover{color:#ff7c85;background:#ff566422}
+ .jump svg{width:22px;height:22px}
+ .jump::after{content:attr(data-seconds);position:absolute;top:50%;left:50%;transform:translate(-50%,-39%);font:600 9px/1 "Segoe UI",sans-serif}
+ .warn::after{content:"";position:absolute;right:3px;top:4px;width:5px;height:5px;border-radius:50%;background:#ffbc62}
+ .panel{z-index:2147483646;width:min(266px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border-radius:14px;padding:6px;animation:reveal .18s var(--ease)}
+ .panel button:not(.glyph){width:100%;justify-content:flex-start;padding:0 10px;gap:11px;height:36px}
+ .panel button svg{color:#b9bcc6;width:16px}
+ .panel button[aria-pressed=true]{background:#ffffff0d}
+ .panel button[aria-pressed=true] svg{color:var(--red)}
+ .panel button svg:last-child:not(:first-child),.panel kbd{margin-left:auto}
+ .panel button kbd+svg:last-child{margin-left:0}
+ .panel kbd{color:#b3b6bf;font-family:inherit;font-size:11px;line-height:18px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+ .panel hr{border:none;border-top:1px solid var(--line);margin:5px}
+ .panel h3{display:flex;align-items:center;margin:0 0 3px;padding:1px 3px 4px 10px;font-size:13px;border-bottom:1px solid var(--line)}
+ .panel h3 button{margin-left:auto}
+ .status-panel{width:min(354px,calc(100% - 24px))}
+ .status-row{display:grid;align-items:center;gap:4px 8px;padding:9px;grid-template-columns:20px minmax(0,1fr) auto;font-size:12px}
+ .status-row+.status-row{border-top:1px solid var(--line)}
+ .status-row b{color:#969aa7;font:12px Consolas,monospace}
+ .status-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .status-row small{grid-column:2/-1;color:#bfc2cc;font-size:12px}
+ .status-ok{color:#7fdeb8}.status-warn{color:#ffc86b}.status-error{color:#ff8ca0}
+ .hint{z-index:2147483647;border-radius:7px;color:#eeeef3;pointer-events:none;font-size:12px;padding:5px 9px;white-space:nowrap;animation:reveal .15s var(--ease)}
+ @keyframes reveal{from{opacity:0;transform:translateY(4px) scale(.98)}}
+ .meta{left:9px;top:9px;max-width:calc(100% - 18px);display:flex;align-items:center;gap:2px;background:#101115d9;padding:3px;border-radius:10px;cursor:move}
+ .meta button{font-size:12px;height:28px;padding:0 7px}
+ .meta .glyph{width:28px}
+ .meta svg{width:16px}
+ .num{font:600 12px Consolas,monospace;color:#ff7883;padding:0 5px}
+ .source-title{min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:5px;font-size:12px}
+ .resize{right:0;bottom:0;width:19px;height:19px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 48%,#ff7582 49% 56%,transparent 57% 70%,#ff7582 71% 78%,transparent 79%);opacity:0}
+ section:hover .resize{opacity:.9}
+ .tools{display:flex;bottom:0;left:0;right:0;flex-direction:column;gap:3px;background:linear-gradient(transparent,#000a 35%,#000e);padding:26px 12px 10px}
+ .line{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+ input{--progress:0%;margin:0;cursor:pointer;height:18px;width:100%;appearance:none;background:transparent}
+ input::-webkit-slider-runnable-track{height:4px;border-radius:9px;background:linear-gradient(to right,var(--red) var(--progress),#ffffff40 var(--progress))}
+ input::-webkit-slider-thumb{appearance:none;background:white;border-radius:50%;width:10px;height:10px;margin-top:-3px;transition:transform .16s}
+ input:hover::-webkit-slider-thumb{transform:scale(1.3)}
  input:disabled{opacity:.4;cursor:default}
- .vol{width:clamp(46px,6vw,106px)}
- .clock{margin-right:auto;font:13px Consolas,monospace;color:#f7dfe4;white-space:nowrap}
- .notice{top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;width:max-content;text-align:center;background:#111318ee;color:#fff;border:1px solid #ffffff1c;border-radius:12px;padding:12px 18px;box-shadow:0 16px 34px #000b;backdrop-filter:blur(18px);pointer-events:none}
- .off{display:none!important}
- .sleep .meta,.sleep .tools,.sleep section:hover .resize,.wall:not(.sleep) section:not(:hover) .tools,.wall:not(.sleep) section:not(:hover) .meta{opacity:0;pointer-events:none}
- .sleep{cursor:none}.meta,.tools{transition:opacity .18s}
- section.web .tools{display:none}section.web .meta{top:auto;bottom:10px;opacity:1;pointer-events:auto}
- .blank{display:grid;place-items:center;background:#0b0b0f;color:#8a7880}
- .drop-target{border-color:#ff4264!important;box-shadow:0 0 0 2px #ff426466,0 12px 32px #000d!important}
- .status-panel{position:absolute;z-index:2147483645;width:min(360px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#101216f5;border:1px solid #ffffff18;border-radius:13px;padding:12px;box-shadow:0 18px 50px #000b;backdrop-filter:blur(20px)}
- .status-panel h3{margin:0 0 8px;font-size:13px}.status-row{display:flex;gap:8px;align-items:center;border-top:1px solid #ffffff0d;padding:8px 0;font-size:12px}.status-row b{color:#ff6b87;min-width:24px}.status-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-ok{color:#75dda9}.status-warn{color:#ffc86b}.status-error{color:#ff8ca0}
- .meta{max-width:calc(100% - 16px);flex-wrap:wrap}.meta button{padding:3px 6px;font-size:12px}
- .status-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto}
- .status-row small{grid-column:2/-1;color:#c9cbd1;font-size:12px}
- .status-panel,.top{cursor:default}
- .wall .meta:focus-within,.wall .tools:focus-within{opacity:1!important;pointer-events:auto!important}
- .maximized{border:0!important;box-shadow:none!important}
- @media(max-width:1100px){button{font-size:12px;padding:5px 7px}.tools{padding:22px 6px 6px}.clock{font-size:11px}.meta{top:56px;left:6px}.source-title{max-width:34vw}}
+ .vol{width:clamp(44px,16cqw,90px)}
+ .clock{margin-right:auto;font:12px Consolas,monospace;white-space:nowrap;letter-spacing:-.2px}
+ .notice{top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;width:max-content;text-align:center;border-radius:11px;padding:10px 14px;pointer-events:none}
+ .sleep{cursor:none}
+ .meta,.tools,.resize{transition:opacity .18s,translate .18s var(--ease)}
+ .sleep section,.wall section:not(:hover):not(.touch){--hide:0}
+ section:not(.web) :is(.meta,.tools,.resize):not(:focus-within){opacity:var(--hide,1)}
+ .sleep section:not(.web) :is(.meta,.tools,.resize):not(:focus-within),section:not(.web):not(:hover):not(.touch) :is(.meta,.tools,.resize):not(:focus-within){pointer-events:none}
+ .sleep .tools:not(:focus-within){translate:0 5px}
+ section.web .tools{display:none}section.web .meta{top:auto;bottom:10px}
+ .drop-target{border-color:var(--red);outline:2px solid var(--red);outline-offset:-3px}
+ .maximized{border:0}
+ @container (max-width:410px){.vol{width:48px}.line{gap:1px}.tools{padding:20px 7px 7px}.clock{font-size:11px}}
+ @container (max-width:345px){.vol{display:none}}
+ @media(max-width:450px){
+  .compact .glyph,.compact .choice{width:28px}
+  .compact,.compact .dock-group{gap:1px}
+  .compact .dock-group+.dock-group{padding-left:2px}
+ }
+ @container (max-width:310px){.tools .jump,.meta .source-title{display:none}.meta{left:3px;max-width:calc(100% - 6px)}.meta button{padding:0 4px}}
+ @container (max-width:230px){.clock,.num{display:none}.meta{flex-wrap:wrap}.line{justify-content:space-between}}
+ @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
  `);
+ const {icon}=globalThis.PlayWallUI;
  const wall=put(root,'div','wall'),tiles=[];
  const brand=button(wall,'',dockWake,'拖动小球停靠到四边，点击展开控制条');
  brand.className='dock-brand';
  brand.setAttribute('aria-label','PlayWall 播放控制');
- put(brand,'span','mark','▶');
- const top=put(wall,'div','top'),statusPanel=put(wall,'div','status-panel off');
- const grip=put(top,'span','dock-label','PLAYWALL');
+ put(brand,'span','mark').append(icon('play'));
+ const top=put(wall,'div','top'),statusPanel=put(wall,'div','panel status-panel off');
+ const grip=put(top,'span','dock-label');
  const dockGuide=put(wall,'div','dock-guide off');
  grip.title='拖动控制条，双击恢复跟随小球';
  const layoutNames={relative:'相对位置',grid:'监控墙',wide:'横屏优先',portrait:'竖屏优先',square:'方形优先'};
@@ -97,35 +138,21 @@ globalThis.__quadStart=function(sources,options={}){
  let sleep,interval,dockTimer,dragging=false,persistTimer,lastSnapshot='',statusSignature='',saveError=false;
  const state=new AbortController();
  const listen=(target,event,cb,opts={})=>target.addEventListener(event,cb,{...opts,signal:state.signal});
- const preset=(n,mode=layoutMode)=>{
-  if(!n)return [];
-  if(mode!=='relative'){
-   const ratio={wide:16/9,portrait:9/16,square:1}[mode];
-   const aspect=wall.clientWidth&&wall.clientHeight?wall.clientWidth/wall.clientHeight:innerWidth/innerHeight;
-   let cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),w=100/cols,h=100/rows;
-   if(ratio){
-    // Fit equal, exact-aspect cells, maximizing the area of each one.
-    let largest=0;
-    for(let c=1;c<=n;c++){
-     const r=Math.ceil(n/c),width=Math.min(100/c,100/r*ratio/aspect);
-     if(width>largest){largest=w=width;h=w*aspect/ratio;cols=c;rows=r}
-    }
-   }
-   return Array.from({length:n},(_,i)=>{
-    const row=Math.floor(i/cols),count=ratio?Math.min(cols,n-row*cols):cols;
-    return {x:(100-count*w)/2+i%cols*w,y:(100-rows*h)/2+row*h,w,h};
-   });
-  }
-  if(n===1)return [{x:0,y:0,w:100,h:100}];
-  if(n===2)return [{x:0,y:0,w:50,h:100},{x:50,y:0,w:50,h:100}];
-  if(n===3)return [{x:0,y:0,w:50,h:50},{x:50,y:0,w:50,h:50},{x:25,y:50,w:50,h:50}];
-  if(n===4)return [0,1,2,3].map(i=>({x:i%2*50,y:Math.floor(i/2)*50,w:50,h:50}));
-  if(n===5)return [0,1,2,3,4].map(i=>i<3?({x:i*100/3,y:0,w:100/3,h:50}):({x:(i-3)*50,y:50,w:50,h:50}));
-  const a=[];for(let i=0;i<n;i++)a.push({x:i%3*100/3,y:Math.floor(i/3)*50,w:100/3,h:50});return a;
- };
+ const preset=(n,mode=layoutMode)=>PlayWallUI.preset(n,mode,
+  wall.clientWidth&&wall.clientHeight?wall.clientWidth/wall.clientHeight:innerWidth/innerHeight);
  function setBox(t,b){
   t.box={...b};
   Object.assign(t.el.style,{left:b.x+'%',top:b.y+'%',width:b.w+'%',height:b.h+'%',zIndex:t.z});
+ }
+ function transitionBox(t,b){
+  const el=t.el;
+  t.animation?.cancel();
+  const from={left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height};
+  setBox(t,b);
+  if(el.animate&&!dragging&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   t.animation=el.animate([from,{left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height}],
+    {duration:200,easing:'cubic-bezier(.2,.76,.24,1)'});
+  }
  }
  function arrange(reset=false){
   manualLayout=false;
@@ -147,12 +174,19 @@ globalThis.__quadStart=function(sources,options={}){
   if(!reset&&layoutMode!=='grid')search(0,0);
   tiles.forEach((t,i)=>{
    t.maximized=false;t.el.classList.remove('maximized');
-   setBox(t,slots[best?.[i]??i]);
+   transitionBox(t,slots[best?.[i]??i]);
   });
   queuePersist();
  }
  function front(t){if(!t)return;t.z=1+Math.max(0,...tiles.map(x=>x.z||1));t.el.style.zIndex=t.z;queuePersist();}
- function maximize(t){if(!t)return;if(t.maximized){t.maximized=false;t.el.classList.remove('maximized');setBox(t,t.before||{x:0,y:0,w:100,h:100});}else{t.before={...t.box};t.maximized=true;t.el.classList.add('maximized');front(t);setBox(t,{x:0,y:0,w:100,h:100});}wake();}
+ function maximize(t){
+  if(!t)return;
+  if(!t.maximized){t.before={...t.box};front(t)}
+  t.maximized=!t.maximized;
+  t.el.classList.toggle('maximized',t.maximized);
+  transitionBox(t,t.maximized?{x:0,y:0,w:100,h:100}:t.before);
+  wake();
+ }
  function dropTarget(t,x,y){
   if(!t||t.maximized)return null;
   const own=t.el.getBoundingClientRect(),cx=(own.left+own.right)/2,cy=(own.top+own.bottom)/2;
@@ -164,11 +198,12 @@ globalThis.__quadStart=function(sources,options={}){
  function swapAtDrop(t,target,original){
   markDropTarget(null);
   if(!t||!target)return false;
-  setBox(t,target.box);setBox(target,original);
+  transitionBox(t,target.box);transitionBox(target,original);
   front(t);tip(t,'已交换视频位置，自动排布会保留这个顺序',1500);return true;
  }
  function beginAdjust(t,e,resize=false){
   if(t.maximized||e.button!==0||e.target.closest('button,input,.tools'))return;
+  t.animation?.cancel();
   e.preventDefault();e.stopPropagation();front(t);dragging=true;
   const sx=e.clientX,sy=e.clientY,b={...t.box},r=wall.getBoundingClientRect();
   const events=new AbortController(),opts={signal:events.signal};
@@ -246,7 +281,11 @@ globalThis.__quadStart=function(sources,options={}){
   brand.style.setProperty('--tuck-x',dx*(br.left+br.width/2)+'px');
   brand.style.setProperty('--tuck-y',dy*(br.top+br.height/2)+'px');
   const vertical=bar.mode==='left'||bar.mode==='right'||(bar.mode==='custom'&&bar.vertical);
-  top.classList.toggle('side',!!vertical);
+  top.style.setProperty('--enter-x',dx*10+'px');
+  top.style.setProperty('--enter-y',dy*10+'px');
+  const limit=(wall.clientWidth||innerWidth)-2*inset-((dx!==0)?br.width+gap:0);
+  top.classList.toggle('side',!!vertical&&(wall.clientHeight||innerHeight)>470);
+  top.classList.toggle('compact',limit<440);
   const sideBall=ball.edge==='left'||ball.edge==='right';
   // Leave a lane for the ball when the toolbar wraps on narrow screens.
   top.style.maxWidth=sideBall?'calc(100% - '+(2*inset+br.width+gap)+'px)':'';
@@ -263,10 +302,19 @@ globalThis.__quadStart=function(sources,options={}){
   }else desired=anchor(r,bar.mode,.5);
   const pos=avoid(desired,r,{...bp,width:br.width,height:br.height});
   place(top,pos);
-  if(!statusPanel.classList.contains('off')){
-   const panel=dockArea(statusPanel);
-   const start={x:pos.x+r.width-panel.width,y:pos.y+r.height+gap};
-   place(statusPanel,avoid(start,panel,{...pos,width:r.width,height:r.height}));
+  if(panel){
+   const h=wall.clientHeight||innerHeight;
+   const space=Math.max(pos.y,h-pos.y-r.height)-inset-gap;
+   panel.style.maxHeight=!top.classList.contains('side')&&space>130?space+'px':'';
+   const a=dockArea(panel),ob={...pos,width:r.width,height:r.height};
+   const start={x:pos.x+r.width-a.width,y:pos.y+r.height+gap};
+   if(start.y>a.bottom&&pos.y-a.height-gap>=a.top)start.y=pos.y-a.height-gap;
+   if(top.classList.contains('side')){
+    start.x=pos.x>a.width+gap?pos.x-a.width-gap:pos.x+r.width+gap;
+    start.y=pos.y;
+   }
+   const point=avoid(start,a,ob);
+   place(panel,point);
   }
  }
  function dockWake(){
@@ -274,8 +322,8 @@ globalThis.__quadStart=function(sources,options={}){
   top.classList.remove('dock-collapsed');
   brand.setAttribute('aria-expanded','true');
   if(settings.autoHideMs>0&&!moving)dockTimer=setTimeout(()=>{
-   if(moving||top.matches(':hover')||brand.matches(':hover,:focus-visible')||top.querySelector(':focus-visible'))return;
-   top.classList.add('dock-collapsed');
+   if(panel||moving||top.matches(':hover')||brand.matches(':hover,:focus-visible')||top.querySelector(':focus-visible'))return;
+   hideHint();top.classList.add('dock-collapsed');
    brand.setAttribute('aria-expanded','false');
   },settings.autoHideMs);
  }
@@ -341,7 +389,7 @@ globalThis.__quadStart=function(sources,options={}){
   listen(window,'resize',positionDock);
   if(typeof ResizeObserver==='function'){
    const observer=new ResizeObserver(positionDock);
-   for(const el of [wall,top,statusPanel])observer.observe(el);
+   for(const el of [wall,top,statusPanel,menu])observer.observe(el);
    state.signal.addEventListener('abort',()=>observer.disconnect());
   }
   positionDock();
@@ -417,12 +465,17 @@ globalThis.__quadStart=function(sources,options={}){
   return [t.v.paused?'可控 · 已暂停':'可控 · 播放中','status-ok',''];
  }
  function renderStatus(){
+  refreshBar();
   if(statusPanel.classList.contains('off'))return;
   const rows=tiles.map(t=>[t.title.textContent,...statusText(t)]);
   const signature=JSON.stringify([rows,saveError]);
   if(signature===statusSignature)return;
-  statusSignature=signature;statusPanel.replaceChildren();
-  put(statusPanel,'h3','','视频状态');
+  statusSignature=signature;
+  if(!statusPanel.firstChild){
+   const h=put(statusPanel,'h3','','视频状态');
+   glyph(h,'close','关闭状态面板',()=>dismiss(true));
+  }
+  while(statusPanel.children.length>1)statusPanel.lastChild.remove();
   if(saveError)put(statusPanel,'div','status-error','本次进度保存失败');
   rows.forEach(([title,text,style,detail],i)=>{
    const row=put(statusPanel,'div','status-row');
@@ -454,11 +507,14 @@ globalThis.__quadStart=function(sources,options={}){
  function toggle(t){if(available(t))t.v.paused?play(t):pause(t)}
  function update(t){
   const v=t.v;if(!available(t))return;
-  t.pp.textContent=v.paused?'播放':'暂停';t.mute.textContent=v.muted||!v.volume?'开声':'静音';
+  setGlyph(t.pp,v.paused?'play':'pause',v.paused?'播放':'暂停');
+  const silent=v.muted||!v.volume;
+  setGlyph(t.mute,silent?'mute':'sound',silent?'开声':'静音');
   t.vol.value=v.muted?0:v.volume;
   t.clock.textContent=format(v.currentTime)+' / '+format(v.duration);
   t.seek.disabled=!Number.isFinite(v.duration)||v.duration<=0;
   if(!t.scrolling)t.seek.value=t.seek.disabled?0:v.currentTime/v.duration*1000;
+  for(const input of [t.seek,t.vol])input.style.setProperty('--progress',100*input.value/input.max+'%');
   if(!v.paused)queuePersist();
  }
  function fit(t){
@@ -466,7 +522,7 @@ globalThis.__quadStart=function(sources,options={}){
   const use=t.fill===undefined?fill:t.fill;
   force(t.v,{'object-fit':use?'cover':'contain','object-position':'center'});
   queuePersist();
-  if(t.ratio)t.ratio.textContent=use?'完整画面':'铺满';
+  if(t.ratio)setGlyph(t.ratio,use?'fit':'crop',use?'完整画面':'铺满');
 }
  function initVideo(t,v){
   t.v=v;t.web=false;t.status='ready';t.playError='';
@@ -550,8 +606,8 @@ globalThis.__quadStart=function(sources,options={}){
   t.title=put(meta,'span','source-title',source.title||new URL(source.page).hostname);
   t.el.addEventListener('pointerdown',e=>beginAdjust(t,e,false));
   t.el.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))maximize(t)});
-  const layer=button(meta,'置顶',()=>front(t),'置顶该视频');layer.style.padding='3px 6px';
-  button(meta,'关闭',()=>removeTile(t),'关闭此视频').style.padding='3px 6px';
+  t.title.title=t.title.textContent;
+  glyph(meta,'pin','置顶该视频',()=>front(t));
   t.switcher=button(meta,'原网页',()=>{
    if(extensionPage&&t.web){
     chrome.tabs.update(t.source.tabId,{active:true}).catch(()=>tip(t,'来源标签页已关闭。'));
@@ -559,17 +615,20 @@ globalThis.__quadStart=function(sources,options={}){
    }
    if(!t.web)frameMode(t,true);else{t.manual=false;t.attempt=0;detect(t);if(!t.v)tip(t,'请先在原网页播放视频。如果仍无法识别，请使用网页自带控件。')}
   });
+  glyph(meta,'close','关闭此视频',()=>removeTile(t),'danger');
   const tool=t.tool=put(el,'div','tools');t.seek=range(tool,1000,1,'播放进度');
   t.seek.oninput=()=>{if(available(t)&&Number.isFinite(t.v.duration))seek(t,t.seek.value/1000*t.v.duration)};
   t.seek.onpointerdown=()=>t.scrolling=true;
-  const line=put(tool,'div','line');t.pp=button(line,'播放',()=>toggle(t));t.pp.className='primary';
-  button(line,'−'+settings.seekSeconds+' 秒',()=>skip(t,-settings.seekSeconds));button(line,'+'+settings.seekSeconds+' 秒',()=>skip(t,settings.seekSeconds));
+  const line=put(tool,'div','line');
+  t.pp=glyph(line,'play','播放',()=>toggle(t),'primary');
+  glyph(line,'back','后退 '+settings.seekSeconds+' 秒',()=>skip(t,-settings.seekSeconds));
+  glyph(line,'forward','快进 '+settings.seekSeconds+' 秒',()=>skip(t,settings.seekSeconds));
   t.clock=put(line,'span','clock','00:00 / --:--');
-  t.mute=button(line,'静音',()=>{if(available(t)){if(t.v.muted||!t.v.volume){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}else t.v.muted=true;update(t)}});
-  t.ratio=button(line,'完整画面',()=>{t.fill=!t.fill;fit(t)},'切换本格画面比例');
+  t.mute=glyph(line,'sound','静音',()=>{if(available(t)){if(t.v.muted||!t.v.volume){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}else t.v.muted=true;update(t)}});
   t.vol=range(line,1,.01,'音量');t.vol.className='vol';
+  t.ratio=glyph(line,'fit','完整画面',()=>{t.fill=!t.fill;fit(t)});
   t.vol.oninput=()=>{if(available(t)){t.v.volume=Number(t.vol.value);t.v.muted=!t.v.volume}};
-  t.note=put(el,'div','notice off');
+  t.note=put(el,'div','notice off');t.note.setAttribute('role','status');
   const handle=put(el,'div','resize');handle.addEventListener('pointerdown',e=>beginAdjust(t,e,true));
   t.media.onclick=()=>{if(!(performance.now()<t.ignoreClickUntil))toggle(t)};
   if(!source.src||!/^https?:\/\//i.test(source.src)){frameMode(t);return}
@@ -600,7 +659,7 @@ globalThis.__quadStart=function(sources,options={}){
   if(!next.length){
    for(const t of tiles)dispose(t);
    tiles.length=0;close();
-   if(extensionPage)document.body.textContent='暂无视频。在同一浏览器窗口打开视频网页，点击 PlayWall 加入。';
+   if(extensionPage)document.body.hidden=false;
    return true;
   }
   sources=next.slice(0,6);
@@ -612,7 +671,7 @@ globalThis.__quadStart=function(sources,options={}){
   }
   for(const [i,source] of sources.entries()){
    const t=tiles.find(x=>x.source.token===source.token);
-   if(t){t.source=source;t.title.textContent=source.title||new URL(source.page).hostname}
+   if(t){t.source=source;t.title.title=t.title.textContent=source.title||new URL(source.page).hostname}
    else{make(source,i);changed=true}
   }
   tiles.sort((a,b)=>sources.indexOf(a.source)-sources.indexOf(b.source));
@@ -620,41 +679,157 @@ globalThis.__quadStart=function(sources,options={}){
   if(changed)arrange();
   renderStatus();wake();return true;
  }
- function cycleLayout(){const modes=['relative','grid','wide','portrait','square'],i=modes.indexOf(layoutMode),next=modes[(i+1)%modes.length];layoutMode=next;layoutBtn.textContent='布局 · '+layoutNames[next];arrange()}
- function toggleStatus(){statusPanel.classList.toggle('off');renderStatus();positionDock();wake()}
  function close(){
-  if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);persist();state.abort();
+  if(closed)return;closed=true;clearInterval(interval);clearTimeout(sleep);clearTimeout(dockTimer);hideHint();persist();state.abort();
   if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});
   tiles.forEach(dispose);
   host.remove();delete globalThis.__quadClose;delete globalThis.__quadSync;delete globalThis.__quadGetSources;
  }
  const all=fn=>tiles.forEach(fn);
- const group=cl=>put(top,'div','dock-group '+cl);
- const layoutGroup=group('layout-group');
- const layoutBtn=button(layoutGroup,'布局 · '+(layoutNames[layoutMode]||layoutMode),cycleLayout,'切换布局预设');
- button(layoutGroup,'自动排布',()=>arrange(),'按当前相对位置无叠加排布').className='primary';
- const playbackGroup=group('playback-group');
- button(playbackGroup,'全部播放',()=>all(play));
- button(playbackGroup,'全部暂停',()=>all(pause));
- const seekGroup=group('seek-group');
- button(seekGroup,'全部 −'+settings.seekSeconds+' 秒',()=>all(t=>skip(t,-settings.seekSeconds)));
- button(seekGroup,'全部 +'+settings.seekSeconds+' 秒',()=>all(t=>skip(t,settings.seekSeconds)));
- const viewGroup=group('view-group');
- button(viewGroup,'全部开声',()=>all(t=>{if(available(t)){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}}));
- const fitBtn=button(viewGroup,fill?'完整画面':'铺满',()=>{
-  fill=!fill;
-  all(t=>{t.fill=fill;fit(t)});
-  fitBtn.textContent=fill?'完整画面':'铺满';
-});
- const full=button(viewGroup,'全屏',async()=>{
+ function glyph(parent,name,label,fn,style=''){
+  const b=button(parent,'',fn,label);
+  b.className='glyph '+style;
+  setGlyph(b,name,label);
+  if(name==='back'||name==='forward'){
+   b.classList.add('jump');b.dataset.seconds=settings.seekSeconds;
+  }
+  return b;
+ }
+ function setGlyph(b,name,label){
+  if(b.dataset.glyph===name&&b.title===label)return;
+  b.dataset.glyph=name;b.title=label;b.setAttribute('aria-label',label);
+  b.replaceChildren(icon(name));put(b,'span','sr',label);
+ }
+ const group=()=>put(top,'div','dock-group');
+ const layoutGroup=group();
+ const layoutBtn=button(layoutGroup,'',()=>showMenu('layout',layoutBtn),'选择布局');
+ layoutBtn.className='choice';
+ function layoutLabel(){
+  layoutBtn.replaceChildren(icon(layoutMode));
+  put(layoutBtn,'span','',layoutNames[layoutMode]);layoutBtn.append(icon('down'));
+  layoutBtn.setAttribute('aria-label','布局 · '+layoutNames[layoutMode]);
+  layoutBtn.title='选择布局 · '+layoutNames[layoutMode];
+ }
+ layoutLabel();
+ glyph(layoutGroup,'arrange','自动排布',()=>{arrange();flash('已按'+layoutNames[layoutMode]+'排布')});
+ const playback=group();
+ const jump=settings.seekSeconds;
+ glyph(playback,'back','全部后退 '+jump+' 秒',()=>all(t=>skip(t,-jump)));
+ const playAll=glyph(playback,'play','全部播放',()=>{
+  const playing=tiles.some(t=>available(t)&&!t.v.paused);
+  all(playing?pause:play);refreshBar();
+ },'primary');
+ glyph(playback,'forward','全部快进 '+jump+' 秒',()=>all(t=>skip(t,jump)));
+ const view=group();
+ function soundAll(on){
+  all(t=>{if(available(t)){t.v.muted=!on;if(on&&!t.v.volume)t.v.volume=.4;update(t)}});
+  refreshBar();queuePersist();
+ }
+ const audible=()=>tiles.some(t=>available(t)&&!t.v.muted&&t.v.volume);
+ const sound=glyph(view,'sound','全部静音',()=>soundAll(!audible()));
+ const fitBtn=glyph(view,fill?'fit':'crop',fill?'完整画面':'铺满',()=>{
+  fill=!fill;all(t=>{t.fill=fill;fit(t)});
+  setGlyph(fitBtn,fill?'fit':'crop',fill?'完整画面':'铺满');flash(fill?'已铺满格子':'已显示完整画面');
+ });
+ const full=glyph(view,'full','全屏',async()=>{
   try{if(document.fullscreenElement===host)await document.exitFullscreen();else await host.requestFullscreen({navigationUI:'hide'})}catch{tip(tiles[0],'全屏未成功，可以按 F11')}
  });
- const actionGroup=group('action-group');
- button(actionGroup,'状态',toggleStatus,'查看视频控制状态');
- button(actionGroup,'重置布局',()=>{
-  layoutMode=settings.layout;layoutBtn.textContent='布局 · '+layoutNames[layoutMode];arrange(true);
- },'按默认布局和列表顺序排布');
- button(actionGroup,'关闭',()=>{close();if(extensionPage)window.close()});
+ const more=glyph(view,'more','更多操作',()=>showMenu('more',more));
+ for(const b of [layoutBtn,more])b.setAttribute('aria-expanded','false');
+ top.setAttribute('role','group');top.setAttribute('aria-label','全部视频控制');
+ function refreshBar(){
+  const playing=tiles.some(t=>available(t)&&!t.v.paused);
+  setGlyph(playAll,playing?'pause':'play',playing?'全部暂停':'全部播放');
+  const on=audible();
+  setGlyph(sound,on?'sound':'mute',on?'全部静音':'全部开声');
+  more.classList.toggle('warn',saveError||tiles.some(t=>t.web||t.playError));
+  const disabled=!tiles.some(available);
+  for(const b of [playAll,sound,...playback.querySelectorAll('.jump')])b.disabled=disabled;
+ }
+ let panel=null,opener=null,hintTimer;
+ const menu=put(wall,'div','panel off'),hint=put(wall,'div','hint off');
+ function hideHint(){clearTimeout(hintTimer);hint.classList.add('off')}
+ function showHint(b,text){
+  hideHint();
+  hint.textContent=text;hint.classList.remove('off');
+  const box=b.getBoundingClientRect(),r=dockArea(hint);
+  const y=box.top-r.height-7;
+  place(hint,bound({x:box.left+(box.width-r.width)/2,y:y>=r.top?y:box.bottom+7},r));
+ }
+ function flash(text){showHint(top,text);hintTimer=setTimeout(hideHint,1150)}
+ for(const b of top.querySelectorAll('button')){
+  listen(b,'pointerenter',()=>{hideHint();if(!panel)hintTimer=setTimeout(()=>showHint(b,b.title),330)});
+  listen(b,'pointerleave',hideHint);
+  listen(b,'pointerdown',hideHint);
+ }
+ function dismiss(focus=false){
+  if(!panel)return;
+  panel.classList.add('off');opener.setAttribute('aria-expanded','false');
+  const target=opener;panel=opener=null;
+  if(focus)target.focus({preventScroll:true});
+  dockWake();
+ }
+ function showMenu(kind,b){
+  const same=opener===b&&panel===menu;
+  dismiss();hideHint();
+  if(same)return;
+  opener=b;b.setAttribute('aria-expanded','true');
+  panel=kind==='status'?statusPanel:menu;
+  panel.classList.remove('off');panel.scrollTop=0;
+  panel.setAttribute('role','group');
+  panel.setAttribute('aria-label',({layout:'布局预设',more:'更多操作',status:'视频状态'})[kind]);
+  dockWake();
+  if(kind==='status'){
+   renderStatus();
+  }else{
+   menu.replaceChildren();
+   const item=(symbol,text,fn,key)=>{
+    const el=button(menu,text,()=>{dismiss(true);fn()});
+    el.prepend(icon(symbol));
+    if(key)put(el,'kbd','',key);
+    return el;
+   };
+   if(kind==='layout'){
+    for(const [mode,label] of Object.entries(layoutNames)){
+     const el=item(mode,label,()=>{layoutMode=mode;layoutLabel();arrange()},({wide:'16∶9',portrait:'9∶16',square:'1∶1'})[mode]);
+     el.setAttribute('aria-pressed',String(layoutMode===mode));
+     if(mode===layoutMode)el.append(icon('check'));
+    }
+    put(menu,'hr');
+    item('reset','重置布局',()=>{layoutMode=settings.layout;layoutLabel();arrange(true);flash('已恢复默认布局')});
+   }else{
+    item('status','状态与诊断',()=>showMenu('status',more));
+    item('play','全部播放',()=>all(play));
+    item('pause','全部暂停',()=>all(pause));
+    item('sound','全部开声',()=>soundAll(true));
+    put(menu,'hr');
+    item('dock','恢复跟随小球',()=>saveDock('playwallBar',{mode:'follow'}));
+    item('settings','播放设置',async()=>{
+     try{
+      if(extensionPage)await chrome.runtime.openOptionsPage();
+      else if(!await chrome.runtime.sendMessage({type:'open-settings'}))throw Error();
+     }catch{flash('请从扩展弹窗打开设置')}
+    });
+    put(menu,'hr');
+    item('close','关闭画布',()=>{close();if(extensionPage)window.close()}).className='danger';
+   }
+  }
+  positionDock();
+  (panel.querySelector('[aria-pressed=true]')||panel.querySelector('button'))?.focus({preventScroll:true});
+ }
+ listen(wall,'pointerdown',e=>{
+  if(panel&&!panel.contains(e.target)&&!opener.contains(e.target))dismiss();
+ },{capture:true});
+ listen(wall,'focusin',e=>{if(panel&&!panel.contains(e.target)&&!opener.contains(e.target))dismiss()});
+ listen(window,'blur',()=>{dismiss();hideHint()});
+ listen(window,'keydown',e=>{
+  if(!panel)return;
+  const buttons=[...panel.querySelectorAll('button')],i=buttons.indexOf(root.activeElement);
+  if(e.code==='Escape')dismiss(true);
+  else if(e.code==='ArrowDown'||e.code==='ArrowUp')buttons[(i+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+ },{capture:true});
  document.documentElement.append(host);
  setupDock();
  globalThis.__quadClose=close;
@@ -675,12 +850,17 @@ globalThis.__quadStart=function(sources,options={}){
   if(!manualLayout&&!dragging&&!tiles.some(t=>t.maximized)&&['wide','portrait','square'].includes(layoutMode))arrange();
  });
  listen(document,'visibilitychange',()=>{if(document.hidden)persist()});
- listen(document,'fullscreenchange',()=>{full.textContent=document.fullscreenElement===host?'退出全屏':'全屏';positionDock();wake()});
+ listen(document,'fullscreenchange',()=>{const active=document.fullscreenElement===host;setGlyph(full,active?'exit':'full',active?'退出全屏':'全屏');positionDock();wake()});
  listen(wall,'pointermove',wake);
+ listen(wall,'pointerdown',e=>{
+  if(e.pointerType==='touch')all(t=>t.el.classList.toggle('touch',t.el.contains(e.target)));
+  wake();
+ },{capture:true});
  listen(wall,'pointerdown',()=>{dragging=true;wake()});
  const up=()=>{dragging=false;all(t=>t.scrolling=false);wake()};
  listen(window,'pointerup',up);listen(window,'pointercancel',up);listen(window,'blur',up);
  listen(window,'keydown',e=>{
+  if(panel)return;
   const target=root.activeElement||e.target;
   if(e.altKey||e.ctrlKey||e.metaKey||target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName))return;
   if(e.code==='Space'&&target?.tagName==='BUTTON'&&target.matches(':focus-visible')&&!e.shiftKey)return;
@@ -695,5 +875,5 @@ globalThis.__quadStart=function(sources,options={}){
  },{capture:true});
  listen(window,'pagehide',close);
  interval=setInterval(()=>{all(t=>{detect(t);update(t)});renderStatus()},250);
- wake();dockWake();return true;
+ refreshBar();wake();dockWake();return true;
 };
