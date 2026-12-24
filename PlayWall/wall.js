@@ -79,6 +79,8 @@ globalThis.__quadStart=function(sources,options={}){
  .status-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .status-row small{grid-column:2/-1;color:#bfc2cc;font-size:12px}
  .status-ok{color:#7fdeb8}.status-warn{color:#ffc86b}.status-error{color:#ff8ca0}
+ .fallback-message{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:9px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#24141b,#090a0d 68%);color:#d8dbe3}
+ .fallback-message strong{color:#ff8792;font-size:14px}.fallback-message small{max-width:260px;color:#9ea3ae;line-height:1.5}
  .hint{z-index:2147483647;border-radius:7px;color:#eeeef3;pointer-events:none;font-size:12px;padding:5px 9px;white-space:nowrap;animation:reveal .15s var(--ease)}
  @keyframes reveal{from{opacity:0;transform:translateY(4px) scale(.98)}}
  .meta{left:9px;top:9px;max-width:calc(100% - 18px);display:flex;align-items:center;gap:2px;background:#101115d9;padding:3px;border-radius:10px;cursor:move}
@@ -560,7 +562,14 @@ globalThis.__quadStart=function(sources,options={}){
   if(t.v&&!t.frame){t.v.pause();t.v.removeAttribute('src');t.v.load()}
   release(t);t.initialized=false;t.web=true;t.manual=manual;t.status='web';t.el.classList.add('web');t.switcher.textContent=extensionPage?'回原标签页':'提取视频';
   t.attempt=0;
-  if(!t.frame){
+  if(extensionPage){
+   t.media.replaceChildren();
+   const card=put(t.media,'div','fallback-message');
+   put(card,'strong','',manual?'请回到原标签页操作播放器':'该视频无法在独立播放页直接加载');
+   put(card,'small','',t.reason||reasons[t.source.reason]||reasons.failed);
+   const go=button(card,'回原标签页',()=>chrome.tabs.update(t.source.tabId,{active:true}),'回到来源标签页');
+   go.className='primary';
+  }else if(!t.frame){
    t.media.replaceChildren();
    const f=t.frame=put(t.media,'iframe');f.allow='autoplay; fullscreen';f.title='原视频网页';f.src=t.source.page;
   }

@@ -344,6 +344,23 @@ test('source scan reports iframe, blob, MediaSource, DRM, stream and direct vide
  assert.equal(scan().src,video.src);
  assert.equal(video.paused,true);
 });
+test('source scan skips ad video candidates and extension fallback does not create refused iframe',async t=>{
+ const chrome=browser();
+ chrome.tabs.query=async()=>[{id:1,windowId:1,url:'https://njavtv.com/watch'}];
+ const w=page(t,chrome,'popup','https://njavtv.com/watch');await turn();
+ const ad=w.document.createElement('video'),main=w.document.createElement('video');
+ ad.className='video-ad preroll';main.className='main-player';
+ ad.src='https://ads.test/ad.mp4';main.src='blob:https://njavtv.com/main';
+ ad.getBoundingClientRect=()=>({width:1280,height:720});main.getBoundingClientRect=()=>({width:640,height:360});
+ w.document.body.append(ad,main);
+ const selected=w.readVideo(w.location.origin);
+ assert.equal(selected.reason,'blob');
+ assert.equal(selected.adSkipped,true);
+ const player=page(t,chrome);
+ assert.ok(player.__quadStart([source(1,{page:'https://njavtv.com/watch',src:'',reason:'blob'})]));
+ assert.equal(player.root.querySelectorAll('iframe').length,0);
+ assert.ok(player.root.querySelector('.fallback-message'));
+});
 test('compact controls toggle playback, audio and configured jumps across videos',async t=>{
  const chrome=browser();
  chrome.storage.session.data['playlist:1']=[source(1),source(2)];

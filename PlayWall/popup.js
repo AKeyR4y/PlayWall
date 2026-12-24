@@ -73,21 +73,39 @@ function readVideo(expected){
  if(location.origin!==expected||globalThis.__quadClose)return null;
  const videos=[];
  let inaccessible=false;
+ const adPattern=/(^|[\s_-])(ad|ads|advert|advertisement|commercial|promo|sponsor|preroll|midroll)([\s_-]|$)|广告|广告位|推广|赞助|前贴片|中插/i;
+ function candidateContext(v){
+  const parts=[];
+  for(let node=v,depth=0;node&&depth<5;node=node.parentElement,depth++){
+   for(const key of ['id','class','aria-label','title','data-ad','data-testid']){
+    const value=key==='class'?node.className:node.getAttribute?.(key);
+    if(typeof value==='string')parts.push(value);
+   }
+  }
+  return parts.join(' ');
+ }
  function scan(root){
   for(const v of root.querySelectorAll('video')){
    const r=v.getBoundingClientRect();
-   videos.push({v,size:r.width*r.height+(v.paused?0:1e7)+(v.videoWidth?1e6:0)});
+   const area=Math.max(1,r.width*r.height,v.videoWidth*v.videoHeight);
+   const context=candidateContext(v),ad=adPattern.test(context);
+   const player=/jwplayer|video-js|plyr|dplayer|art-video|html5-video|player/i.test(context);
+   const score=Math.log(area+1)*100+(v.paused?0:12)+(v.videoWidth?20:0)+(player?90:0)-(ad?100000:0);
+   videos.push({v,ad,score});
   }
   for(const f of root.querySelectorAll('iframe')){try{if(f.contentDocument)scan(f.contentDocument);else inaccessible=true}catch{inaccessible=true}}
  }
  scan(document);
- const v=videos.sort((a,b)=>b.size-a.size)[0]?.v;
+ const usable=videos.filter(item=>!item.ad),pool=usable.length?usable:videos;
+ const picked=pool.sort((a,b)=>b.score-a.score)[0];
+ const v=picked?.v;
  const url=v?.currentSrc||v?.src||'';
  const reason=!v?(inaccessible?'iframe':'missing'):v.mediaKeys?'drm':
   /MediaSource/.test(v.srcObject?.constructor?.name||'')?'mse':v.srcObject?'stream':/^blob:/i.test(url)?'blob':/^https?:\/\//i.test(url)?'direct':'unknown';
  if(v)v.pause();
  return {title:document.title.slice(0,100)||location.hostname,page:location.href,
  src:reason==='direct'?url:'',reason,
+ adSkipped:videos.some(item=>item.ad)&&!!picked&&!picked.ad,
  muted:!!v?.muted,time:v?.currentTime||0,volume:v?.volume??0.5,found:!!v};
 }
 
@@ -109,7 +127,7 @@ async function init(){
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
   await change('add',{source:{...v,origin,tabId:tab.id}});
-  message(v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
+  message(v.adSkipped?'已跳过疑似广告视频，播放页会自动同步。':v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
  });
  $('clear').onclick=()=>run(()=>change('clear'));
  $('open').onclick=()=>run(async()=>{
