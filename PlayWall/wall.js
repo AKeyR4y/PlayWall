@@ -826,9 +826,6 @@ globalThis.__quadStart=function(sources,options={}){
     item('reset','重置布局',()=>{layoutMode=settings.layout;layoutLabel();arrange(true);flash('已恢复默认布局')});
    }else{
     item('status','状态与诊断',()=>showMenu('status',more));
-    item('play','全部播放',()=>all(play));
-    item('pause','全部暂停',()=>all(pause));
-    item('sound','全部开声',()=>soundAll(true));
     put(menu,'hr');
     item('dock','恢复跟随小球',()=>saveDock('playwallBar',{mode:'follow'}));
     item('settings','播放设置',async()=>{

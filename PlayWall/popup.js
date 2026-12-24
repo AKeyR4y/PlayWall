@@ -29,7 +29,9 @@ function draw(){
   n.textContent='0'+(i+1);
   info.className='info';title.className='title';
   title.textContent=title.title=it.title||new URL(it.page).hostname;
-  meta.textContent=[it.tabId===tab.id?'当前页':'',new URL(it.page).hostname,it.src?'直连':'原网页模式'].filter(Boolean).join(' · ');
+  const mode=it.captureError?'捕获失败':it.captureId?'标签页捕获':it.src?'直连':'原网页模式';
+  meta.textContent=[it.tabId===tab.id?'当前页':'',new URL(it.page).hostname,mode].filter(Boolean).join(' · ');
+  meta.className=it.captureError?'mode-error':it.captureId?'mode-capture':'';
   info.append(title,meta);
   const b=document.createElement('button');
   b.className='plain';b.append(icon('close'));b.title='移除';
