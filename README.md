@@ -4,7 +4,7 @@ PlayWall 是一个 Chrome 扩展，把多个网页视频放进一个可拖动、
 
 ## 安装
 
-1. 下载 [`PlayWall-extension-v4.0.2.zip`](./PlayWall-extension-v4.0.2.zip) 并解压。
+1. 从 [GitHub Releases](https://github.com/AKeyR4y/PlayWall/releases) 下载对应版本的 ZIP 并解压。
 2. 打开 `chrome://extensions`，开启“开发者模式”。
 3. 点击“加载已解压的扩展程序”，选择解压后包含 `manifest.json` 的 `PlayWall` 文件夹。
 
