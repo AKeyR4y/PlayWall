@@ -15,12 +15,10 @@ async function update({windowId,action,tabId,source}){
   const index=items.findIndex(s=>s.tabId===source.tabId);
   if(index<0&&items.length>=6)throw Error('当前窗口最多加入 6 个视频。');
   const previous=items[index];
-  source.token=previous&&previous.page===source.page&&previous.src===source.src
+  source.token=previous&&previous.page===source.page&&previous.src===source.src&&previous.targetKey===source.targetKey
     ?previous.token:crypto.randomUUID();
-  await refreshCapture(source);
+  if(source.captureSuggested)source.captureRevision=crypto.randomUUID();
   items[index<0?items.length:index]=source;
- }else if(action==='refresh-capture'){
-  for(const item of items)await refreshCapture(item);
  }else if(action==='remove'){
   const index=items.findIndex(s=>s.tabId===tabId);
   if(index<0)return items;
@@ -30,13 +28,6 @@ async function update({windowId,action,tabId,source}){
  if(items.length)await store.set({[key]:items});
  else await store.remove([key,'playback:'+windowId]);
  return items;
-}
-async function refreshCapture(source){
- if(!source?.captureSuggested||!chrome.tabCapture?.getMediaStreamId)return source;
- source.captureId=null;source.captureError='';
- try{source.captureId=await chrome.tabCapture.getMediaStreamId({targetTabId:source.tabId})}
- catch(error){source.captureError=error?.message||'无法捕获此标签页'}
- return source;
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  if(message?.type==='open-settings'&&sender.id===chrome.runtime.id){

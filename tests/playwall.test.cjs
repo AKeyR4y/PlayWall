@@ -361,14 +361,117 @@ test('source scan skips ad video candidates and extension fallback does not crea
  assert.equal(player.root.querySelectorAll('iframe').length,0);
  assert.ok(player.root.querySelector('.fallback-message'));
 });
-test('special players request tab capture and play the returned MediaStream',async t=>{
- const chrome=browser();
- chrome.tabCapture={getMediaStreamId:async({targetTabId})=>'stream-'+targetTabId};
- const response=await chrome.runtime.sendMessage({type:'playlist',windowId:1,action:'add',source:source(1,{src:'',reason:'mse',captureSuggested:true})});
- assert.equal(response.items[0].captureId,'stream-1');
- chrome.storage.session.data['playlist:1']=response.items;
- const refreshed=await chrome.runtime.sendMessage({type:'playlist',windowId:1,action:'refresh-capture'});
- assert.equal(refreshed.items[0].captureId,'stream-1');
+test('crop excludes site chrome across letterboxing, zoom, portrait and playback tile sizes',async t=>{
+ const w=page(t,browser());await turn();
+ const crop=w.PlayWallCapture.geometry;
+ const r={x:160,y:120,width:960,height:540,vw:1600,vh:900};
+ for(const [fw,fh] of [[1600,900],[1920,1080],[1280,960],[2400,900]]){
+  for(const [tw,th] of [[1024,1076],[480,270],[800,230]]){
+   for(const fill of [true,false]){
+    const box=crop(r,fw,fh,tw,th,fill);
+    const scale=Math.min(fw/1600,fh/900),zoom=parseFloat(box.width)/fw;
+    const left=parseFloat(box.left)+((fw-scale*1600)/2+160*scale)*zoom;
+    const top=parseFloat(box.top)+((fh-scale*900)/2+120*scale)*zoom;
+    const desired=(fill?Math.max:Math.min)(tw/960,th/540);
+    assert.ok(Math.abs(left-(tw-960*desired)/2)<1e-6);
+    assert.ok(Math.abs(top-(th-540*desired)/2)<1e-6);
+    const [a,b,c,d]=box.clipPath.slice(6,-1).split(' ').map(parseFloat);
+    assert.ok(Math.abs(parseFloat(box.width)-b-d-960*desired)<1e-6);
+    assert.ok(Math.abs(parseFloat(box.height)-a-c-540*desired)<1e-6);
+   }
+  }
+ }
+ assert.equal(crop({...r,y:-80},1280,720,100,100,false),null);
+ assert.equal(crop(r,0,0,100,100,false),null);
+});
+test('two captured players use their own source clocks, controls, viewport and cleanup',async t=>{
+ const chrome=browser(),targets=[],requested=[],stopped=[];
+ chrome.tabs.query=async()=>[{id:1,windowId:1,url:'https://www.bilibili.com/video/test'}];
+ chrome.tabCapture={getMediaStreamId:async({targetTabId})=>{
+  requested.push(targetTabId);return 'stream-'+targetTabId;
+ }};
+ for(const id of [1,2]){
+  const onConnect=event();
+  const src=page(t,{...chrome,runtime:{...chrome.runtime,onConnect}},'popup','https://www.bilibili.com/video/test'+id);
+  await turn();
+  src.innerWidth=1600;src.innerHeight=900;
+  const video=src.document.createElement('video');
+  const player=src.document.createElement('div');player.id='bilibili-player';
+  player.append(video);src.document.body.append(player);
+  const rect={left:160,top:120,width:960,height:540};
+  video.getBoundingClientRect=()=>rect;
+  video.src='blob:https://www.bilibili.com/test'+id;
+  video.currentTime=30*id;await video.play();
+  const item=src.readVideo(src.location.origin);
+  await chrome.runtime.sendMessage({type:'playlist',action:'add',windowId:1,source:{...item,tabId:id}});
+  targets[id]={src,video,rect,onConnect};
+ }
+ assert.deepEqual(requested,[]);
+ chrome.tabs.connect=(id,{name})=>{
+  const toPlayer=event(),toSource=event(),onDisconnect=event();
+  const src={name,sender:{id:chrome.runtime.id},onMessage:toSource,onDisconnect,
+   postMessage:m=>toPlayer.emit(structuredClone(m)),disconnect:()=>onDisconnect.emit()};
+  queueMicrotask(()=>targets[id].onConnect.emit(src));
+  return {...src,onMessage:toPlayer,postMessage:m=>toSource.emit(m)};
+ };
+ const w=page(t,chrome);
+ Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia:async c=>{
+  const id=c.video.mandatory.chromeMediaSourceId;
+  assert.equal(c.audio.mandatory.chromeMediaSourceId,id);
+  const track={stop:()=>stopped.push(id),addEventListener(){}};
+  return {id,getTracks:()=>[track],getVideoTracks:()=>[track]};
+ }}});
+ await turn();
+ assert.deepEqual(requested,[1,2]);
+ const tiles=[...w.root.querySelectorAll('section')];
+ for(const [i,tile] of tiles.entries()){
+  const v=tile.querySelector('video');
+  assert.equal(v.srcObject.id,'stream-'+(i+1));
+  Object.defineProperties(v,{videoWidth:{value:1600},videoHeight:{value:900}});
+  Object.defineProperties(v.parentElement,{clientWidth:{value:480},clientHeight:{value:270}});
+  v.onloadedmetadata();
+  assert.equal(v.style.left,'-80px');assert.equal(v.style.top,'-60px');
+  assert.equal(v.style.visibility,'visible');
+ }
+ const tile=tiles[0],v=tile.querySelector('video');
+ assert.equal(tile.querySelector('.clock').textContent,'00:30 / 06:00');
+ btn(tile,'暂停').click();await turn();
+ assert.equal(targets[1].video.paused,true);assert.equal(targets[2].video.paused,false);
+ assert.equal(v.paused,false);
+ btn(tile,'快进').click();assert.equal(targets[1].video.currentTime,40);
+ const seek=tile.querySelector('input');seek.value=500;seek.oninput();
+ assert.equal(targets[1].video.currentTime,180);
+ assert.equal(targets[2].video.currentTime,60);
+ btn(tile,'整页').click();assert.equal(v.style.left,'0px');
+ btn(tile,'仅视频').click();
+ const {src,rect}=targets[1];rect.top=90;src.dispatchEvent(new src.Event('scroll'));
+ assert.equal(v.style.top,'-45px');
+ rect.top=-120;src.dispatchEvent(new src.Event('scroll'));
+ assert.equal(v.style.visibility,'hidden');
+ src.dispatchEvent(new src.Event('pagehide'));
+ assert.deepEqual(stopped,['stream-1']);
+ assert.ok(tile.querySelector('.fallback-message'));
+ w.__quadClose();assert.deepEqual(stopped,['stream-1','stream-2']);
+});
+test('capture failures and late streams release their connections without showing the page',async t=>{
+ const chrome=browser(),ports=[],errors=[];
+ chrome.tabs.connect=()=>{
+  const port={onMessage:event(),onDisconnect:event(),disconnect(){this.closed=true}};
+  ports.push(port);return port;
+ };
+ const w=page(t,chrome);await turn();
+ const info={rect:{vw:1000,vh:700,x:100,y:50,width:800,height:450}};
+ const connect=()=>w.PlayWallCapture.connect(source(1),w.document.createElement('video'),()=>{},err=>errors.push(err));
+ chrome.tabCapture={getMediaStreamId:async()=>{throw Error('denied')}};
+ connect();ports[0].onMessage.emit(info);await turn();
+ assert.ok(ports[0].closed);assert.match(errors[0],/无法捕获/);
+ let resolve,stopped=0;
+ chrome.tabCapture.getMediaStreamId=async()=>'one-use';
+ Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia:()=>new Promise(r=>resolve=r)}});
+ const session=connect();ports[1].onMessage.emit(info);await turn();
+ session.close();
+ resolve({getTracks:()=>[{stop:()=>stopped++},{stop:()=>stopped++}]});await turn();
+ assert.equal(stopped,2);assert.equal(errors.length,1);
 });
 test('compact controls toggle playback, audio and configured jumps across videos',async t=>{
  const chrome=browser();

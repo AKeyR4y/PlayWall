@@ -29,9 +29,9 @@ function draw(){
   n.textContent='0'+(i+1);
   info.className='info';title.className='title';
   title.textContent=title.title=it.title||new URL(it.page).hostname;
-  const mode=it.captureError?'捕获失败':it.captureId?'标签页捕获':it.src?'直连':'原网页模式';
+  const mode=it.captureSuggested?'视频区域捕获':it.src?'直连':'原网页模式';
   meta.textContent=[it.tabId===tab.id?'当前页':'',new URL(it.page).hostname,mode].filter(Boolean).join(' · ');
-  meta.className=it.captureError?'mode-error':it.captureId?'mode-capture':'';
+  meta.className=it.captureSuggested?'mode-capture':'';
   info.append(title,meta);
   const b=document.createElement('button');
   b.className='plain';b.append(icon('close'));b.title='移除';
@@ -45,13 +45,14 @@ function draw(){
  }
  $('symbol').replaceChildren(icon(present?'reset':full?'check':'plus'));
  $('addLabel').textContent=present?'更新当前视频':full?'播放列表已满':'加入当前视频';
- $('origin').textContent=full?'移除一项后可继续添加':origin?origin.hostname+' · 加入后原视频会暂停':'请先切到视频网页';
+ $('origin').textContent=full?'移除一项后可继续添加':origin?'非直连时捕获标签页画面和声音':'请先切到视频网页';
  $('add').disabled=!canAdd||busy||full;
  $('add').querySelector('kbd').hidden=$('add').disabled;
  $('clear').disabled=busy||!items.length;
  $('open').disabled=busy||!items.length;
- $('openCurrent').disabled=busy||!present||!same;
- $('openCurrent').title=!present?'请先加入当前网页的视频':same?'在当前网页显示画布':'当前页打开仅支持同源视频';
+ const captured=items.some(s=>s.captureSuggested);
+ $('openCurrent').disabled=busy||!present||!same||captured;
+ $('openCurrent').title=captured?'标签页捕获请使用独立播放页':!present?'请先加入当前网页的视频':same?'在当前网页显示画布':'当前页打开仅支持同源视频';
  $('msg').dataset.hint=items.length&&!same?'独立播放页支持跨网站混播。':'每个窗口最多 6 个视频，列表仅在本次会话保留。';
  if(!messageTimer)message('');
 }
@@ -89,25 +90,89 @@ function readVideo(expected){
  function scan(root){
   for(const v of root.querySelectorAll('video')){
    const r=v.getBoundingClientRect();
-   const area=Math.max(1,r.width*r.height,v.videoWidth*v.videoHeight);
+   const area=Math.max(1,r.width*r.height);
    const context=candidateContext(v),ad=adPattern.test(context);
    const player=/jwplayer|video-js|plyr|dplayer|art-video|html5-video|player/i.test(context);
-   const score=Math.log(area+1)*100+(v.paused?0:12)+(v.videoWidth?20:0)+(player?90:0)-(ad?100000:0);
+   const main=v.closest('#bilibili-player,.bpx-player-video-wrap,.bpx-player-container,#movie_player,.html5-main-video');
+   const score=Math.log(area+1)*100+(v.paused?0:12)+(v.videoWidth?20:0)+(player?90:0)+(main&&area>1?180:0);
    videos.push({v,ad,score});
   }
   for(const f of root.querySelectorAll('iframe')){try{if(f.contentDocument)scan(f.contentDocument);else inaccessible=true}catch{inaccessible=true}}
  }
  scan(document);
- const usable=videos.filter(item=>!item.ad),pool=usable.length?usable:videos;
- const picked=pool.sort((a,b)=>b.score-a.score)[0];
+ const picked=videos.filter(item=>!item.ad).sort((a,b)=>b.score-a.score)[0];
  const v=picked?.v;
  const url=v?.currentSrc||v?.src||'';
  const reason=!v?(inaccessible?'iframe':'missing'):v.mediaKeys?'drm':
   /MediaSource/.test(v.srcObject?.constructor?.name||'')?'mse':v.srcObject?'stream':/^blob:/i.test(url)?'blob':/^https?:\/\//i.test(url)?'direct':'unknown';
  if(v&&reason==='direct')v.pause();
+ const captureSuggested=!!v&&reason!=='direct'&&reason!=='drm';
+ let targetKey;
+ if(captureSuggested){
+  // Keep the precise element in this tab's isolated world. Never serialize the media URL for a blob.
+  const old=globalThis.__playWallTarget;
+  targetKey=old?.video===v&&old.page===location.href?old.key:crypto.getRandomValues(new Uint32Array(4)).join('-');
+  globalThis.__playWallTarget={video:v,key:targetKey,page:location.href};
+  if(!old&&chrome.runtime.onConnect)chrome.runtime.onConnect.addListener(port=>{
+   const target=globalThis.__playWallTarget;
+   if(port.name!=='playwall:'+target.key||port.sender?.id!==chrome.runtime.id)return;
+   const video=target.video,events=new AbortController(),opts={signal:events.signal};
+   let timer,last='';
+   function cleanup(){events.abort();clearInterval(timer)}
+   function stop(){cleanup();port.disconnect()}
+   function valid(){
+    return globalThis.__playWallTarget.key===target.key&&video.isConnected&&!video.mediaKeys&&
+     location.href.split('#')[0]===target.page.split('#')[0];
+   }
+   function send(error=''){
+    if(events.signal.aborted)return;
+    if(!valid())return stop();
+    const r=video.getBoundingClientRect();
+    let x=r.left,y=r.top,width=r.width,height=r.height;
+    // Convert same-origin subframe coordinates into top-level CSS pixels.
+    for(let win=video.ownerDocument.defaultView;win&&win!==window;win=win.parent){
+     const frame=win.frameElement;
+     if(!frame)return stop();
+     const box=frame.getBoundingClientRect();
+     const sx=box.width/(frame.offsetWidth||1),sy=box.height/(frame.offsetHeight||1);
+     x=box.left+(x+frame.clientLeft)*sx;y=box.top+(y+frame.clientTop)*sy;
+     width*=sx;height*=sy;
+    }
+    if(video.videoWidth&&video.videoHeight&&video.ownerDocument.defaultView.getComputedStyle(video).objectFit==='contain'){
+     const scale=Math.min(width/video.videoWidth,height/video.videoHeight);
+     x+=(width-video.videoWidth*scale)/2;y+=(height-video.videoHeight*scale)/2;
+     width=video.videoWidth*scale;height=video.videoHeight*scale;
+    }
+    const info={rect:{x,y,width,height,vw:innerWidth,vh:innerHeight},
+     currentTime:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:null,
+     paused:video.paused,error};
+    const signature=JSON.stringify(info);
+    if(last!==signature){last=signature;port.postMessage(info)}
+   }
+   port.onDisconnect.addListener(cleanup);
+   port.onMessage.addListener(async msg=>{
+    if(!valid())return stop();
+    try{
+     if(msg.action==='play')await video.play();
+     if(msg.action==='pause')video.pause();
+     if(msg.action==='seek'&&Number.isFinite(msg.time)&&Number.isFinite(video.duration))
+      video.currentTime=Math.max(0,Math.min(video.duration,msg.time));
+     if(msg.action==='center')video.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+     send();
+    }catch{send('请在来源标签页操作播放器。')}
+   });
+   for(const name of ['timeupdate','durationchange','play','pause','seeked','resize'])
+    video.addEventListener(name,()=>send(),opts);
+   window.addEventListener('resize',()=>send(),opts);
+   window.addEventListener('scroll',()=>send(),{...opts,capture:true});
+   window.addEventListener('pagehide',stop,opts);
+   timer=setInterval(()=>send(),750);
+   send();
+  });
+ }
  return {title:document.title.slice(0,100)||location.hostname,page:location.href,
  src:reason==='direct'?url:'',reason,
- captureSuggested:!!v&&reason!=='direct',
+ captureSuggested,targetKey,
  adSkipped:videos.some(item=>item.ad)&&!!picked&&!picked.ad,
  muted:!!v?.muted,time:v?.currentTime||0,volume:v?.volume??0.5,found:!!v};
 }
@@ -129,13 +194,12 @@ async function init(){
   const origin=new URL(tab.url).origin;
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
+  if(v.reason==='missing')throw Error('没有识别到主视频，请等正片开始播放后再加入。');
   await change('add',{source:{...v,origin,tabId:tab.id}});
-  const saved=items.find(s=>s.tabId===tab.id);
-  message(v.adSkipped?'已跳过疑似广告视频，播放页会自动同步。':saved?.captureId?'已加入标签页捕获模式，播放页会自动同步。':saved?.captureError?'标签页捕获失败，将显示原网页回退。':v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
+  message(v.captureSuggested?'已加入，请保留来源标签页。独立播放页会裁切到主视频。':v.src?'列表已更新，播放页会自动同步。':'未获取到可播放视频，请检查来源播放器。',v.captureSuggested||v.src?'done':'error');
  });
  $('clear').onclick=()=>run(()=>change('clear'));
  $('open').onclick=()=>run(async()=>{
-  await change('refresh-capture');
   const url=chrome.runtime.getURL('player.html');
   const pages=await chrome.runtime.getContexts({contextTypes:['TAB'],windowIds:[tab.windowId],documentUrls:[url]});
   if(pages.length)await chrome.tabs.update(pages[0].tabId,{active:true});
