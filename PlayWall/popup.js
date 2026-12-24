@@ -117,8 +117,49 @@ function readVideo(expected){
    const target=globalThis.__playWallTarget;
    if(port.name!=='playwall:'+target.key||port.sender?.id!==chrome.runtime.id)return;
    const video=target.video,events=new AbortController(),opts={signal:events.signal};
-   let timer,last='';
-   function cleanup(){events.abort();clearInterval(timer)}
+   let timer,last='',restoreStage=null;
+   // Keep Bilibili's video attached to its player. Only the background tab gets
+   // this temporary viewport-sized presentation, never a browser fullscreen request.
+   function setStage(enabled){
+    if(!enabled){
+     restoreStage?.();restoreStage=null;return;
+    }
+    if(restoreStage||video.ownerDocument!==document||document.fullscreenElement||
+       video.hasAttribute('popover')||!video.showPopover||!/(^|\.)bilibili\.com$/i.test(location.hostname))return;
+    const props={
+     transition:'none',animation:'none',display:'block',position:'fixed',
+     top:'0',left:'0',right:'0',bottom:'0',width:'100vw',height:'100vh',
+     'max-width':'none','max-height':'none','min-width':'0','min-height':'0',
+     'box-sizing':'border-box','border-width':'0',margin:'0',padding:'0',
+     'object-fit':'contain','object-position':'center',transform:'none',
+     background:'black',opacity:'1',visibility:'visible','pointer-events':'none'
+    };
+    const style=video.style,previous=[];
+    const empty=!video.hasAttribute('style');
+    restoreStage=()=>{
+     try{video.hidePopover()}catch{}
+     if(video.getAttribute('popover')==='manual')video.removeAttribute('popover');
+     // Preserve unrelated style updates made by the site during playback.
+     for(const [name,value,priority,applied] of previous.reverse()){
+      if(style.getPropertyValue(name)!==applied||style.getPropertyPriority(name)!=='important')continue;
+      if(value)style.setProperty(name,value,priority);
+      else style.removeProperty(name);
+     }
+     if(empty&&!style.cssText)video.removeAttribute('style');
+    };
+    try{
+     video.setAttribute('popover','manual');
+     video.showPopover();
+     for(const [name,value] of Object.entries(props)){
+      const oldValue=style.getPropertyValue(name),priority=style.getPropertyPriority(name);
+      style.setProperty(name,value,'important');
+      previous.push([name,oldValue,priority,style.getPropertyValue(name)]);
+     }
+     const r=video.getBoundingClientRect();
+     if(Math.abs(r.width-innerWidth)>2||Math.abs(r.height-innerHeight)>2)setStage(false);
+    }catch{setStage(false)}
+   }
+   function cleanup(){events.abort();clearInterval(timer);setStage(false)}
    function stop(){cleanup();port.disconnect()}
    function valid(){
     return globalThis.__playWallTarget.key===target.key&&video.isConnected&&!video.mediaKeys&&
@@ -145,7 +186,7 @@ function readVideo(expected){
     }
     const info={rect:{x,y,width,height,vw:innerWidth,vh:innerHeight},
      currentTime:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:null,
-     paused:video.paused,error};
+     paused:video.paused,staged:!!restoreStage,error};
     const signature=JSON.stringify(info);
     if(last!==signature){last=signature;port.postMessage(info)}
    }
@@ -153,6 +194,7 @@ function readVideo(expected){
    port.onMessage.addListener(async msg=>{
     if(!valid())return stop();
     try{
+     if(msg.action==='stage'||msg.action==='unstage')setStage(msg.action==='stage');
      if(msg.action==='play')await video.play();
      if(msg.action==='pause')video.pause();
      if(msg.action==='seek'&&Number.isFinite(msg.time)&&Number.isFinite(video.duration))

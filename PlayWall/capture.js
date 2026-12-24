@@ -19,9 +19,34 @@ globalThis.PlayWallCapture=(()=>{
  }
  function connect(source,video,onState,onError){
   let port,stream,timeout,closed=false,started=false;
+  const bili=/(^|\.)bilibili\.com$/i.test(new URL(source.page).hostname);
+  let whole=false,background=false,revision=0;
+  function updateStage(){
+   if(!closed&&bili&&stream)port.postMessage({action:background&&!whole?'stage':'unstage'});
+  }
+  function onActivated(info){
+   if(info.windowId!==sourceWindow)return;
+   revision++;
+   background=info.tabId!==source.tabId;
+   updateStage();
+  }
+  let sourceWindow;
+  async function watchSource(){
+   if(!bili||closed||!chrome.tabs.onActivated)return;
+   // Watch before the second read so a quick switch cannot leave a foreground tab enlarged.
+   try{
+    const tab=await chrome.tabs.get(source.tabId);
+    if(closed)return;
+    sourceWindow=tab.windowId;
+    chrome.tabs.onActivated.addListener(onActivated);
+    const current=await chrome.tabs.get(source.tabId);
+    if(!revision&&!closed){background=current.active===false;updateStage()}
+   }catch{fail('来源标签页已关闭。')}
+  }
   function close(){
    if(closed)return;
    closed=true;clearTimeout(timeout);
+   if(bili)chrome.tabs.onActivated?.removeListener(onActivated);
    port?.disconnect();
    stream?.getTracks().forEach(track=>track.stop());
    video.srcObject=null;
@@ -42,9 +67,10 @@ globalThis.PlayWallCapture=(()=>{
     for(const track of stream.getVideoTracks())
      track.addEventListener('ended',()=>fail('标签页捕获已结束，请在来源页重新加入。'),{once:true});
     video.srcObject=stream;
+    watchSource();
    }catch{fail('无法捕获此标签页，请切回来源页点击「更新当前视频」。')}
   }
-  const client={close,send(action,time){
+  const client={close,setWhole(value){whole=value;updateStage()},send(action,time){
    if(!closed)port.postMessage({action,time});
   }};
   port=chrome.tabs.connect(source.tabId,{frameId:0,name:'playwall:'+source.targetKey});

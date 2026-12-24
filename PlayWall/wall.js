@@ -114,6 +114,9 @@ globalThis.__quadStart=function(sources,options={}){
  section.web .tools{display:none}section.web .meta{top:auto;bottom:10px}
  .drop-target{border-color:var(--red);outline:2px solid var(--red);outline-offset:-3px}
  .maximized{border:0}
+ .wall.solo section:not(.solo-video){opacity:0;pointer-events:none}
+ .wall.solo section.solo-video{left:0!important;top:0!important;width:100%!important;height:100%!important;border:0}
+ .solo-video .resize{display:none}
  @container (max-width:410px){.vol{width:48px}.line{gap:1px}.tools{padding:20px 7px 7px}.clock{font-size:11px}}
  @container (max-width:345px){.vol{display:none}}
  @media(max-width:450px){
@@ -139,8 +142,8 @@ globalThis.__quadStart=function(sources,options={}){
  const keys={toggle:'Space',back:'ArrowLeft',forward:'ArrowRight',full:'KeyF',...settings.keys};
  const restoredTiles=saved.tiles||{};
  const sameList=Object.keys(restoredTiles).length===sources.length&&sources.every(s=>restoredTiles[s.token]);
- let manualLayout=sameList&&!!saved.manualLayout;
- let closed=false,fill=saved.fill??(options.settings?.defaultFit?settings.defaultFit!=='contain':!sources.some(s=>s.captureSuggested)),layoutMode=saved.layout||settings.layout;
+ let manualLayout=sameList&&!!saved.manualLayout,solo=null;
+ let closed=false,fill=saved.fill??(settings.defaultFit!=='contain'),layoutMode=saved.layout||settings.layout;
  let sleep,interval,dockTimer,dragging=false,persistTimer,lastSnapshot='',statusSignature='',saveError=false;
  const state=new AbortController();
  const listen=(target,event,cb,opts={})=>target.addEventListener(event,cb,{...opts,signal:state.signal});
@@ -161,6 +164,7 @@ globalThis.__quadStart=function(sources,options={}){
   }
  }
  function arrange(reset=false){
+  if(solo)leaveSolo();
   manualLayout=false;
   const slots=preset(tiles.length,layoutMode),n=tiles.length;
   if(!n)return;
@@ -193,6 +197,41 @@ globalThis.__quadStart=function(sources,options={}){
   transitionBox(t,t.maximized?{x:0,y:0,w:100,h:100}:t.before);
   wake();
  }
+ // Keep the whole wall in the browser's fullscreen layer so the dock stays usable.
+ // The temporary CSS override leaves the saved boxes and stacking order untouched.
+ function leaveSolo(exitBrowser=true){
+  if(!solo)return;
+  const {tile,entered}=solo;
+  solo=null;
+  wall.classList.remove('solo');
+  for(const other of tiles)other.el.inert=false;
+  tile.el.classList.remove('solo-video');
+  setGlyph(tile.full,'full','单格全屏');
+  setGlyph(fitBtn,fill?'fit':'crop',fill?'完整画面':'铺满');
+  fit(tile);wake();
+  if(exitBrowser&&entered&&document.fullscreenElement===host)
+   document.exitFullscreen().catch(()=>tip(tile,'请按 Esc 退出全屏'));
+ }
+ async function toggleSolo(t){
+  if(solo)return leaveSolo();
+  const session=solo={tile:t,entered:document.fullscreenElement!==host,fill:false};
+  wall.classList.add('solo');
+  for(const other of tiles)other.el.inert=other!==t;
+  t.el.classList.add('solo-video');
+  setGlyph(t.full,'exit','退出单格全屏');
+  setGlyph(fitBtn,'crop','铺满');
+  fit(t);wake();
+  if(!session.entered)return;
+  try{
+   await host.requestFullscreen({navigationUI:'hide'});
+   if(!solo&&document.fullscreenElement===host)await document.exitFullscreen();
+  }catch{
+   if(solo===session){
+    session.entered=false;
+    tip(t,'浏览器未进入全屏，已在画布内放大。按 Esc 还原。');
+   }
+  }
+ }
  function dropTarget(t,x,y){
   if(!t||t.maximized)return null;
   const own=t.el.getBoundingClientRect(),cx=(own.left+own.right)/2,cy=(own.top+own.bottom)/2;
@@ -208,7 +247,7 @@ globalThis.__quadStart=function(sources,options={}){
   front(t);tip(t,'已交换视频位置，自动排布会保留这个顺序',1500);return true;
  }
  function beginAdjust(t,e,resize=false){
-  if(t.maximized||e.button!==0||e.target.closest('button,input,.tools'))return;
+  if(solo||t.maximized||e.button!==0||e.target.closest('button,input,.tools'))return;
   t.animation?.cancel();
   e.preventDefault();e.stopPropagation();front(t);dragging=true;
   const sx=e.clientX,sy=e.clientY,b={...t.box},r=wall.getBoundingClientRect();
@@ -471,7 +510,7 @@ globalThis.__quadStart=function(sources,options={}){
   if(!t.initialized)return ['加载中','status-warn','正在读取视频信息'];
   if(t.playError)return ['播放受阻','status-error',t.playError];
   if(t.capture&&t.outside)return ['画面不完整','status-warn','请将来源视频移回可见区域，或切换到整页。'];
-  const mode=t.capture?(t.whole?'整页':'视频区域'):'可控';
+  const mode=t.capture?(t.whole?'整页':t.remote?.staged?'网页全屏':'视频区域'):'可控';
   return [mode+(paused(t)?' · 已暂停':' · 播放中'),'status-ok',''];
  }
  function renderStatus(){
@@ -538,9 +577,10 @@ globalThis.__quadStart=function(sources,options={}){
   for(const input of [t.seek,t.vol])input.style.setProperty('--progress',100*input.value/input.max+'%');
   if(!paused(t))queuePersist();
  }
+ function isFilled(t){return solo?.tile===t?solo.fill:t.fill??fill}
  function fit(t){
   if(!available(t))return;
-  const use=t.fill===undefined?fill:t.fill;
+  const use=isFilled(t);
   if(t.capture)drawCapture(t);
   else force(t.v,{'object-fit':use?'cover':'contain','object-position':'center'});
   queuePersist();
@@ -582,6 +622,7 @@ globalThis.__quadStart=function(sources,options={}){
   t.v=null;
  }
  function frameMode(t,manual=false){
+  if(solo?.tile===t)leaveSolo();
   if(t.v&&t.initialized)t.restored={time:timeline(t).currentTime,volume:t.v.volume,muted:t.v.muted,paused:paused(t)};
   if(t.v&&!t.frame){t.v.pause();t.v.removeAttribute('src');t.v.load()}
   release(t);t.initialized=false;t.web=true;t.manual=manual;t.status='web';t.el.classList.add('web');t.switcher.textContent=extensionPage?'回原标签页':'提取视频';
@@ -631,7 +672,7 @@ globalThis.__quadStart=function(sources,options={}){
   const v=t.v,fw=v.videoWidth,fh=v.videoHeight;
   const tw=t.media.clientWidth,th=t.media.clientHeight;
   const rect=t.whole?{x:0,y:0,width:fw,height:fh,vw:fw,vh:fh}:t.remote.rect;
-  const box=PlayWallCapture.geometry(rect,fw,fh,tw,th,t.fill);
+  const box=PlayWallCapture.geometry(rect,fw,fh,tw,th,isFilled(t));
   v.style.visibility=box?'visible':'hidden';
   if(box)Object.assign(v.style,box);
   t.outside=!box&&fw>0&&fh>0&&tw>0&&th>0;
@@ -647,6 +688,7 @@ globalThis.__quadStart=function(sources,options={}){
   v.volume=t.restored?.volume??1;v.muted=t.restored?.muted??false;
   t.crop=button(meta,'整页',()=>{
    t.whole=!t.whole;t.crop.textContent=t.whole?'仅视频':'整页';
+   t.capture.setWhole(t.whole);
    fit(t);renderStatus();
   },'在视频区域和完整标签页之间切换');
   meta.insertBefore(t.crop,t.switcher);
@@ -693,10 +735,11 @@ globalThis.__quadStart=function(sources,options={}){
   t.number=put(meta,'span','num','0'+(i+1));
   t.title=put(meta,'span','source-title',source.title||new URL(source.page).hostname);
   t.el.addEventListener('pointerdown',e=>beginAdjust(t,e,false));
-  t.el.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))maximize(t)});
+  t.el.addEventListener('dblclick',e=>{if(!e.target.closest('button,input'))solo?leaveSolo():maximize(t)});
   t.title.title=t.title.textContent;
   glyph(meta,'pin','置顶该视频',()=>front(t));
   t.switcher=button(meta,'原网页',()=>{
+   if(solo?.tile===t)leaveSolo();
    if(extensionPage&&(t.web||t.capture)){
     chrome.tabs.update(t.source.tabId,{active:true}).catch(()=>tip(t,'来源标签页已关闭。'));
     return;
@@ -714,7 +757,11 @@ globalThis.__quadStart=function(sources,options={}){
   t.clock=put(line,'span','clock','00:00 / --:--');
   t.mute=glyph(line,'sound','静音',()=>{if(available(t)){if(t.v.muted||!t.v.volume){t.v.muted=false;if(!t.v.volume)t.v.volume=.4}else t.v.muted=true;update(t)}});
   t.vol=range(line,1,.01,'音量');t.vol.className='vol';
-  t.ratio=glyph(line,'fit','完整画面',()=>{t.fill=!t.fill;fit(t)});
+  t.ratio=glyph(line,'fit','完整画面',()=>{
+   if(solo?.tile===t)fitBtn.click();
+   else{t.fill=!t.fill;fit(t)}
+  });
+  t.full=glyph(line,'full','单格全屏',()=>toggleSolo(t));
   t.vol.oninput=()=>{if(available(t)){t.v.volume=Number(t.vol.value);t.v.muted=!t.v.volume}};
   t.note=put(el,'div','notice off');t.note.setAttribute('role','status');
   const handle=put(el,'div','resize');handle.addEventListener('pointerdown',e=>beginAdjust(t,e,true));
@@ -730,6 +777,7 @@ globalThis.__quadStart=function(sources,options={}){
   fit(t);tip(t,'正在加载视频…',5000);v.src=source.src;
  }
  function dispose(t){
+  if(solo?.tile===t)leaveSolo();
   clearTimeout(t.timer);
   if(t.v)t.v.pause();
   if(t.v&&!t.frame){t.v.removeAttribute('src');t.v.load()}
@@ -821,10 +869,16 @@ globalThis.__quadStart=function(sources,options={}){
  const audible=()=>tiles.some(t=>available(t)&&!t.v.muted&&t.v.volume);
  const sound=glyph(view,'sound','全部静音',()=>soundAll(!audible()));
  const fitBtn=glyph(view,fill?'fit':'crop',fill?'完整画面':'铺满',()=>{
+  if(solo){
+   solo.fill=!solo.fill;fit(solo.tile);
+   setGlyph(fitBtn,solo.fill?'fit':'crop',solo.fill?'完整画面':'铺满');
+   return;
+  }
   fill=!fill;all(t=>{t.fill=fill;fit(t)});
   setGlyph(fitBtn,fill?'fit':'crop',fill?'完整画面':'铺满');flash(fill?'已铺满格子':'已显示完整画面');
  });
  const full=glyph(view,'full','全屏',async()=>{
+  if(solo)return leaveSolo();
   try{if(document.fullscreenElement===host)await document.exitFullscreen();else await host.requestFullscreen({navigationUI:'hide'})}catch{tip(tiles[0],'全屏未成功，可以按 F11')}
  });
  const more=glyph(view,'more','更多操作',()=>showMenu('more',more));
@@ -937,10 +991,14 @@ globalThis.__quadStart=function(sources,options={}){
   state.signal.addEventListener('abort',()=>chrome.runtime.onMessage.removeListener(onRemoved));
  }
  listen(window,'resize',()=>{
-  if(!manualLayout&&!dragging&&!tiles.some(t=>t.maximized)&&['wide','portrait','square'].includes(layoutMode))arrange();
+  if(!solo&&!manualLayout&&!dragging&&!tiles.some(t=>t.maximized)&&['wide','portrait','square'].includes(layoutMode))arrange();
  });
  listen(document,'visibilitychange',()=>{if(document.hidden)persist()});
- listen(document,'fullscreenchange',()=>{const active=document.fullscreenElement===host;setGlyph(full,active?'exit':'full',active?'退出全屏':'全屏');positionDock();wake()});
+ listen(document,'fullscreenchange',()=>{
+  const active=document.fullscreenElement===host;
+  if(!active)leaveSolo(false);
+  setGlyph(full,active?'exit':'full',active?'退出全屏':'全屏');positionDock();wake();
+ });
  listen(wall,'pointermove',wake);
  listen(wall,'pointerdown',e=>{
   if(e.pointerType==='touch')all(t=>t.el.classList.toggle('touch',t.el.contains(e.target)));
@@ -951,6 +1009,7 @@ globalThis.__quadStart=function(sources,options={}){
  listen(window,'pointerup',up);listen(window,'pointercancel',up);listen(window,'blur',up);
  listen(window,'keydown',e=>{
   if(panel)return;
+  if(solo&&e.code==='Escape'){e.preventDefault();leaveSolo();return}
   const target=root.activeElement||e.target;
   if(e.altKey||e.ctrlKey||e.metaKey||target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName))return;
   if(e.code==='Space'&&target?.tagName==='BUTTON'&&target.matches(':focus-visible')&&!e.shiftKey)return;
@@ -958,7 +1017,7 @@ globalThis.__quadStart=function(sources,options={}){
   if(!action)return;
   e.preventDefault();e.stopImmediatePropagation();wake();
   if(action==='full'){if(!e.repeat)full.click();return}
-  const hovered=tiles.find(t=>t.el.matches(':hover'));
+  const hovered=solo?.tile||tiles.find(t=>t.el.matches(':hover'));
   const selected=hovered&&!e.shiftKey?[hovered]:tiles.filter(available);
   if(action==='toggle'){if(!e.repeat)selected.forEach(selected.some(t=>available(t)&&!paused(t))?pause:play)}
   else selected.forEach(t=>skip(t,action==='back'?-settings.seekSeconds:settings.seekSeconds))

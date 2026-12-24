@@ -384,8 +384,45 @@ test('crop excludes site chrome across letterboxing, zoom, portrait and playback
  assert.equal(crop({...r,y:-80},1280,720,100,100,false),null);
  assert.equal(crop(r,0,0,100,100,false),null);
 });
+test('single video fullscreen restores the grid and leaves the other player running',async t=>{
+ const chrome=browser();
+ chrome.storage.session.data['playlist:1']=[source(1),source(2)];
+ const w=page(t,chrome);await turn();
+ const doc=w.document,host=w.root.host,tiles=[...w.root.querySelectorAll('section')];
+ const videos=tiles.map(tile=>tile.querySelector('video'));
+ const previous=boxes(w);
+ for(const v of videos){v.onloadedmetadata();await v.play()}
+ function setFullscreen(element){
+  doc.fullscreenElement=element;
+  doc.dispatchEvent(new w.Event('fullscreenchange'));
+ }
+ host.requestFullscreen=async()=>setFullscreen(host);
+ doc.exitFullscreen=async()=>setFullscreen(null);
+ btn(tiles[1],'单格全屏').click();await turn();
+ assert.equal(doc.fullscreenElement,host);
+ assert.equal(tiles[0].inert,true);assert.equal(videos[0].paused,false);
+ assert.equal(tiles[1].classList.contains('solo-video'),true);
+ assert.equal(videos[1].style.objectFit,'contain');
+ setFullscreen(null);
+ assert.equal(videos[1].style.objectFit,'cover');
+ assert.equal(tiles[0].inert,false);
+ assert.deepEqual(boxes(w),previous);
+ setFullscreen(host);
+ btn(tiles[0],'单格全屏').click();
+ btn(tiles[0],'退出单格全屏').click();
+ assert.equal(doc.fullscreenElement,host);
+ assert.deepEqual(boxes(w),previous);
+ setFullscreen(null);
+ host.requestFullscreen=async()=>{throw Error('blocked')};
+ btn(tiles[1],'单格全屏').click();await turn();
+ assert.equal(tiles[1].classList.contains('solo-video'),true);
+ w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Escape'}));
+ assert.equal(tiles[1].classList.contains('solo-video'),false);
+});
 test('two captured players use their own source clocks, controls, viewport and cleanup',async t=>{
  const chrome=browser(),targets=[],requested=[],stopped=[];
+ chrome.tabs.onActivated=event();
+ chrome.tabs.get=async id=>({id,windowId:1,active:false});
  chrome.tabs.query=async()=>[{id:1,windowId:1,url:'https://www.bilibili.com/video/test'}];
  chrome.tabCapture={getMediaStreamId:async({targetTabId})=>{
   requested.push(targetTabId);return 'stream-'+targetTabId;
@@ -399,7 +436,15 @@ test('two captured players use their own source clocks, controls, viewport and c
   const player=src.document.createElement('div');player.id='bilibili-player';
   player.append(video);src.document.body.append(player);
   const rect={left:160,top:120,width:960,height:540};
-  video.getBoundingClientRect=()=>rect;
+  // First player lacks popover support and uses the original crop. Second supports staging.
+  if(id===2){
+   video.style.setProperty('width','960px','important');
+   video.showPopover=()=>{video.staged=true};
+   video.hidePopover=()=>{video.staged=false};
+   Object.defineProperties(video,{videoWidth:{value:1920},videoHeight:{value:1080}});
+  }
+  video.getBoundingClientRect=()=>video.staged&&video.style.width==='100vw'?
+   {left:0,top:0,width:src.innerWidth,height:src.innerHeight}:rect;
   video.src='blob:https://www.bilibili.com/test'+id;
   video.currentTime=30*id;await video.play();
   const item=src.readVideo(src.location.origin);
@@ -430,9 +475,21 @@ test('two captured players use their own source clocks, controls, viewport and c
   Object.defineProperties(v,{videoWidth:{value:1600},videoHeight:{value:900}});
   Object.defineProperties(v.parentElement,{clientWidth:{value:480},clientHeight:{value:270}});
   v.onloadedmetadata();
-  assert.equal(v.style.left,'-80px');assert.equal(v.style.top,'-60px');
+  assert.equal(v.style.left,i?'0px':'-80px');assert.equal(v.style.top,i?'0px':'-60px');
   assert.equal(v.style.visibility,'visible');
  }
+ const original=targets[2].video;
+ assert.equal(original.staged,true);
+ assert.equal(original.style.height,'100vh');
+ chrome.tabs.onActivated.emit({windowId:1,tabId:2});
+ assert.equal(original.staged,false);
+ assert.equal(original.style.width,'960px');
+ assert.equal(original.style.getPropertyPriority('width'),'important');
+ assert.equal(original.hasAttribute('popover'),false);
+ chrome.tabs.onActivated.emit({windowId:1,tabId:77});
+ assert.equal(original.staged,true);
+ btn(tiles[1],'整页').click();assert.equal(original.staged,false);
+ btn(tiles[1],'仅视频').click();assert.equal(original.staged,true);
  const tile=tiles[0],v=tile.querySelector('video');
  assert.equal(tile.querySelector('.clock').textContent,'00:30 / 06:00');
  btn(tile,'暂停').click();await turn();
@@ -452,6 +509,8 @@ test('two captured players use their own source clocks, controls, viewport and c
  assert.deepEqual(stopped,['stream-1']);
  assert.ok(tile.querySelector('.fallback-message'));
  w.__quadClose();assert.deepEqual(stopped,['stream-1','stream-2']);
+ assert.equal(original.staged,false);assert.equal(original.style.width,'960px');
+ assert.equal(original.style.height,'');
 });
 test('capture failures and late streams release their connections without showing the page',async t=>{
  const chrome=browser(),ports=[],errors=[];
