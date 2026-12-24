@@ -361,6 +361,15 @@ test('source scan skips ad video candidates and extension fallback does not crea
  assert.equal(player.root.querySelectorAll('iframe').length,0);
  assert.ok(player.root.querySelector('.fallback-message'));
 });
+test('special players request tab capture and play the returned MediaStream',async t=>{
+ const chrome=browser();
+ chrome.tabCapture={getMediaStreamId:async({targetTabId})=>'stream-'+targetTabId};
+ const response=await chrome.runtime.sendMessage({type:'playlist',windowId:1,action:'add',source:source(1,{src:'',reason:'mse',captureSuggested:true})});
+ assert.equal(response.items[0].captureId,'stream-1');
+ chrome.storage.session.data['playlist:1']=response.items;
+ const refreshed=await chrome.runtime.sendMessage({type:'playlist',windowId:1,action:'refresh-capture'});
+ assert.equal(refreshed.items[0].captureId,'stream-1');
+});
 test('compact controls toggle playback, audio and configured jumps across videos',async t=>{
  const chrome=browser();
  chrome.storage.session.data['playlist:1']=[source(1),source(2)];

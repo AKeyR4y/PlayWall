@@ -453,13 +453,15 @@ globalThis.__quadStart=function(sources,options={}){
   drm:'检测到受保护的媒体，请使用原网站播放器。',
   blob:'blob 地址可能来自 MediaSource，无法在新页面直接复用。',
   mse:'检测到 MediaSource 流，请使用原网站播放器。',
-  stream:'检测到实时媒体流，请使用原网站播放器。',
-  iframe:'发现无法读取的内嵌网页，请在原标签页操作播放器。',
+  stream:'检测到实时媒体流，将尝试标签页捕获。',
+  iframe:'发现无法读取的内嵌网页，将尝试标签页捕获。',
   missing:'未找到视频。请先在来源页播放，再更新视频。',
   unknown:'暂未取得可用地址，请在来源页播放后更新。',
   failed:'直连视频加载失败，地址可能失效，请回到来源页更新。'
  };
  function statusText(t){
+  if(t.captureError)return ['捕获失败','status-error',t.captureError];
+  if(t.captureId&&!t.initialized)return ['标签页捕获','status-warn','正在获取标签页画面'];
   if(t.status==='error')return ['无法直控','status-error',t.reason||'请返回原标签页播放。'];
   if(t.web)return ['原网页模式','status-warn',t.reason];
   if(!t.initialized)return ['加载中','status-warn','正在读取视频信息'];
@@ -565,7 +567,7 @@ globalThis.__quadStart=function(sources,options={}){
   if(extensionPage){
    t.media.replaceChildren();
    const card=put(t.media,'div','fallback-message');
-   put(card,'strong','',manual?'请回到原标签页操作播放器':'该视频无法在独立播放页直接加载');
+   put(card,'strong','',manual?'请回到原标签页操作播放器':t.captureError?'标签页捕获失败':'该视频无法在独立播放页直接加载');
    put(card,'small','',t.reason||reasons[t.source.reason]||reasons.failed);
    const go=button(card,'回原标签页',()=>chrome.tabs.update(t.source.tabId,{active:true}),'回到来源标签页');
    go.className='primary';
@@ -600,6 +602,20 @@ globalThis.__quadStart=function(sources,options={}){
   }catch{}
   if(++t.attempt===24&&!extensionPage){
    t.status='error';tip(t,'未识别到可控视频，请在网页中播放。',4200);renderStatus();
+  }
+ }
+ async function attachCapture(t){
+  const v=t.v=put(t.media,'video');v.preload='auto';v.playsInline=true;v.autoplay=true;
+  t.status='capture';t.web=false;t.captureError='';t.tool.classList.remove('off');
+  const constraints={audio:{mandatory:{chromeMediaSource:'tab',chromeMediaSourceId:t.source.captureId}},video:{mandatory:{chromeMediaSource:'tab',chromeMediaSourceId:t.source.captureId}}};
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia(constraints);
+   if(closed){stream.getTracks().forEach(track=>track.stop());return;}
+   t.stream=stream;v.srcObject=stream;v.onloadedmetadata=()=>{if(t.v===v)initVideo(t,v)};
+   await v.play().catch(()=>{});renderStatus();
+  }catch(error){
+   t.captureError=error?.name==='NotAllowedError'?'浏览器拒绝标签页捕获，请重新点击加入视频。':'无法读取标签页画面';
+   t.status='error';frameMode(t);
   }
  }
  function make(source,i){
@@ -640,6 +656,7 @@ globalThis.__quadStart=function(sources,options={}){
   t.note=put(el,'div','notice off');t.note.setAttribute('role','status');
   const handle=put(el,'div','resize');handle.addEventListener('pointerdown',e=>beginAdjust(t,e,true));
   t.media.onclick=()=>{if(!(performance.now()<t.ignoreClickUntil))toggle(t)};
+  if(source.captureId){attachCapture(t);return}
   if(!source.src||!/^https?:\/\//i.test(source.src)){frameMode(t);return}
   const v=t.v=put(t.media,'video');v.preload='auto';v.playsInline=true;
   v.onloadedmetadata=()=>{if(t.v===v)initVideo(t,v)};
@@ -653,6 +670,7 @@ globalThis.__quadStart=function(sources,options={}){
   clearTimeout(t.timer);
   if(t.v)t.v.pause();
   if(t.v&&!t.frame){t.v.removeAttribute('src');t.v.load()}
+  if(t.stream)t.stream.getTracks().forEach(track=>track.stop());
   release(t);t.el.remove();
  }
  async function removeTile(t){

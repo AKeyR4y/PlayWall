@@ -102,9 +102,10 @@ function readVideo(expected){
  const url=v?.currentSrc||v?.src||'';
  const reason=!v?(inaccessible?'iframe':'missing'):v.mediaKeys?'drm':
   /MediaSource/.test(v.srcObject?.constructor?.name||'')?'mse':v.srcObject?'stream':/^blob:/i.test(url)?'blob':/^https?:\/\//i.test(url)?'direct':'unknown';
- if(v)v.pause();
+ if(v&&reason==='direct')v.pause();
  return {title:document.title.slice(0,100)||location.hostname,page:location.href,
  src:reason==='direct'?url:'',reason,
+ captureSuggested:!!v&&reason!=='direct',
  adSkipped:videos.some(item=>item.ad)&&!!picked&&!picked.ad,
  muted:!!v?.muted,time:v?.currentTime||0,volume:v?.volume??0.5,found:!!v};
 }
@@ -127,10 +128,12 @@ async function init(){
   const v=await execute(tab.id,readVideo,[origin]);
   if(!v)throw Error('请先关闭当前自由画布，再加入视频。');
   await change('add',{source:{...v,origin,tabId:tab.id}});
-  message(v.adSkipped?'已跳过疑似广告视频，播放页会自动同步。':v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
+  const saved=items.find(s=>s.tabId===tab.id);
+  message(v.adSkipped?'已跳过疑似广告视频，播放页会自动同步。':saved?.captureId?'已加入标签页捕获模式，播放页会自动同步。':saved?.captureError?'标签页捕获失败，将显示原网页回退。':v.src?'列表已更新，播放页会自动同步。':'将尝试原网页模式，可在「更多 → 状态与诊断」查看原因。','done');
  });
  $('clear').onclick=()=>run(()=>change('clear'));
  $('open').onclick=()=>run(async()=>{
+  await change('refresh-capture');
   const url=chrome.runtime.getURL('player.html');
   const pages=await chrome.runtime.getContexts({contextTypes:['TAB'],windowIds:[tab.windowId],documentUrls:[url]});
   if(pages.length)await chrome.tabs.update(pages[0].tabId,{active:true});
