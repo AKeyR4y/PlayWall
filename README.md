@@ -1,10 +1,10 @@
 # PlayWall
 
-PlayWall 是一个 Chrome 扩展，把多个网页视频放进一个可拖动、缩放和全屏播放的自由画布。当前发布版本为 **4.0.1**，支持 Chrome 116 及以上。
+PlayWall 是一个 Chrome 扩展，把多个网页视频放进一个可拖动、缩放和全屏播放的自由画布。当前发布版本为 **4.0.2**，支持 Chrome 116 及以上。
 
 ## 安装
 
-1. 下载 [`PlayWall-extension-v4.0.1.zip`](./PlayWall-extension-v4.0.1.zip) 并解压。
+1. 下载 [`PlayWall-extension-v4.0.2.zip`](./PlayWall-extension-v4.0.2.zip) 并解压。
 2. 打开 `chrome://extensions`，开启“开发者模式”。
 3. 点击“加载已解压的扩展程序”，选择解压后包含 `manifest.json` 的 `PlayWall` 文件夹。
 
